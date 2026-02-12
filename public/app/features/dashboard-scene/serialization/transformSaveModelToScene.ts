@@ -1,6 +1,6 @@
 import { uniqueId } from 'lodash';
 
-import { DataFrameDTO, DataFrameJSON } from '@grafana/data';
+import { DataFrameDTO, DataFrameJSON, VariableHide as OldVariableHide } from '@grafana/data';
 import { config } from '@grafana/runtime';
 import {
   VizPanel,
@@ -449,6 +449,17 @@ export function createDashboardSceneFromDashboardModel(
     },
     targetVersion
   );
+
+  // Extract variableDisplayScopes from V1 variables with inTabRow hide mode
+  const variableDisplayScopes: Record<string, string> = {};
+  for (const v of oldModel.templating.list) {
+    if (v.hide === OldVariableHide.inTabRow && v.displayScopeRef) {
+      variableDisplayScopes[v.name] = v.displayScopeRef;
+    }
+  }
+  if (Object.keys(variableDisplayScopes).length > 0) {
+    dashboardScene.setState({ variableDisplayScopes });
+  }
 
   // Enable panel profiling for this dashboard using the composed SceneRenderProfiler
   enablePanelProfilingForDashboard(dashboardScene, uid);

@@ -10,6 +10,7 @@ import { reportInteraction } from '@grafana/runtime';
 import { SceneVariable } from '@grafana/scenes';
 import { VariableHide, defaultVariableModel } from '@grafana/schema';
 import { Button, ConfirmModal, LoadingPlaceholder, ModalsController, Stack, useStyles2 } from '@grafana/ui';
+import { DashboardScene } from 'app/features/dashboard-scene/scene/DashboardScene';
 import { VariableDisplaySelect } from 'app/features/dashboard-scene/settings/variables/components/VariableDisplaySelect';
 import { VariableLegend } from 'app/features/dashboard-scene/settings/variables/components/VariableLegend';
 import { VariableTextAreaField } from 'app/features/dashboard-scene/settings/variables/components/VariableTextAreaField';
@@ -18,6 +19,7 @@ import {
   useGetAllVariableOptions,
   VariableValuesPreview,
 } from 'app/features/dashboard-scene/settings/variables/components/VariableValuesPreview';
+import { getDashboardSceneFor } from 'app/features/dashboard-scene/utils/utils';
 import { VariableNameConstraints } from 'app/features/variables/editor/types';
 
 import { VariableTypeSelect } from './components/VariableTypeSelect';
@@ -69,6 +71,29 @@ export function VariableEditorForm({ variable, onTypeChange, onGoBack, onDelete 
   const onDescriptionBlur = (e: FormEvent<HTMLTextAreaElement>) =>
     variable.setState({ description: e.currentTarget.value });
   const onDisplayChange = (display: VariableHide) => variable.setState({ hide: display });
+
+  let dashboard: DashboardScene | undefined;
+  try {
+    dashboard = getDashboardSceneFor(variable);
+  } catch {
+    // May not be in a dashboard context
+  }
+
+  const [scopeRef, setScopeRef] = useState<string | undefined>(() => dashboard?.state.variableDisplayScopes?.[name]);
+
+  const onScopeChange = (ref: string | undefined) => {
+    setScopeRef(ref);
+    if (!dashboard) {
+      return;
+    }
+    const scopes = { ...dashboard.state.variableDisplayScopes };
+    if (ref) {
+      scopes[name] = ref;
+    } else {
+      delete scopes[name];
+    }
+    dashboard.setState({ variableDisplayScopes: scopes });
+  };
 
   const isHasVariableOptions = hasVariableOptions(variable);
 
@@ -124,7 +149,15 @@ export function VariableEditorForm({ variable, onTypeChange, onGoBack, onDelete 
         width={52}
       />
 
-      <VariableDisplaySelect onChange={onDisplayChange} display={display || defaultVariableModel.hide!} type={type} />
+      <VariableDisplaySelect
+        onChange={onDisplayChange}
+        display={display || defaultVariableModel.hide!}
+        type={type}
+        dashboard={dashboard}
+        variableName={name}
+        scopeRef={scopeRef}
+        onScopeChange={onScopeChange}
+      />
 
       {EditorToRender && <EditorToRender variable={variable} onRunQuery={onRunQuery} />}
 

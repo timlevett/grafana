@@ -19,11 +19,14 @@ import { AddVariableButton } from './VariableControlsAddButton';
 
 export function VariableControls({ dashboard }: { dashboard: DashboardScene }) {
   const { variables } = sceneGraph.getVariables(dashboard)!.useState();
-  const { isEditing } = dashboard.useState();
+  const { isEditing, editPanel } = dashboard.useState();
   const isEditingNewLayouts = isEditing && config.featureToggles.dashboardNewLayouts;
 
-  // Get visible variables for drilldown layout
-  const visibleVariables = variables.filter((v) => v.state.hide !== VariableHide.inControlsMenu);
+  // Get visible variables for drilldown layout (exclude inControlsMenu and inTabRow)
+  // When editing a panel, show inTabRow variables in the top bar since the layout (tabs/rows) is not rendered
+  const visibleVariables = variables.filter(
+    (v) => v.state.hide !== VariableHide.inControlsMenu && (editPanel ? true : v.state.hide !== VariableHide.inTabRow)
+  );
 
   const adHocVar = visibleVariables.find((v) => sceneUtils.isAdHocVariable(v));
   const groupByVar = visibleVariables.find((v) => sceneUtils.isGroupByVariable(v));
@@ -38,9 +41,16 @@ export function VariableControls({ dashboard }: { dashboard: DashboardScene }) {
   // Only filter out inControlsMenu - VariableValueSelectWrapper handles rendering logic:
   // - UNSAFE_renderAsHidden variables render invisibly (for ScopesVariable)
   // - Regular hidden variables render greyed out in edit mode, or not at all otherwise
+  // When editing a panel, show inTabRow variables in the top bar since the layout (tabs/rows) is not rendered
   const variablesToRender = hasDrilldownControls
-    ? restVariables.filter((v) => v.state.hide !== VariableHide.inControlsMenu)
-    : variables.filter((v) => v.state.hide !== VariableHide.inControlsMenu);
+    ? restVariables.filter(
+        (v) =>
+          v.state.hide !== VariableHide.inControlsMenu && (editPanel ? true : v.state.hide !== VariableHide.inTabRow)
+      )
+    : variables.filter(
+        (v) =>
+          v.state.hide !== VariableHide.inControlsMenu && (editPanel ? true : v.state.hide !== VariableHide.inTabRow)
+      );
 
   return (
     <>

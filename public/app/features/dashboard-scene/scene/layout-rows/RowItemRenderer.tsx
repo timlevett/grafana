@@ -10,8 +10,9 @@ import { clearButtonStyles, Icon, Tooltip, useElementSelection, usePointerDistan
 
 import { useIsConditionallyHidden } from '../../conditional-rendering/hooks/useIsConditionallyHidden';
 import { isRepeatCloneOrChildOf } from '../../utils/clone';
-import { useDashboardState, useInterpolatedTitle } from '../../utils/utils';
+import { getDashboardSceneFor, useDashboardState, useInterpolatedTitle } from '../../utils/utils';
 import { DashboardScene } from '../DashboardScene';
+import { ScopedVariableControls } from '../ScopedVariableControls';
 import { useSoloPanelContext } from '../SoloPanelContext';
 import { DASHBOARD_DROP_TARGET_KEY_ATTR } from '../types/DashboardDropTarget';
 import { isDashboardLayoutGrid } from '../types/DashboardLayoutGrid';
@@ -147,6 +148,7 @@ export function RowItemRenderer({ model }: SceneComponentProps<RowItem>) {
               {isDraggable && <Icon name="draggabledots" className="dashboard-row-header-drag-handle" />}
             </div>
           )}
+          {!isCollapsed && <ScopedVariableControls scopeTitle={title!} dashboard={getDashboardSceneFor(model)} />}
           {!isCollapsed && <layout.Component model={layout} />}
           {conditionalRenderingOverlay}
         </div>

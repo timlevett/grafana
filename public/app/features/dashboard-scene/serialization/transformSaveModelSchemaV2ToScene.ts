@@ -254,6 +254,17 @@ export function transformSaveModelSchemaV2ToScene(dto: DashboardWithAccessInfo<D
     'v2'
   );
 
+  // Extract variableDisplayScopes from V2 variables with inTabRow hide mode
+  const variableDisplayScopes: Record<string, string> = {};
+  for (const v of dashboard.variables) {
+    if (v.spec.hide === 'inTabRow' && v.spec.displayScopeRef) {
+      variableDisplayScopes[v.spec.name] = v.spec.displayScopeRef;
+    }
+  }
+  if (Object.keys(variableDisplayScopes).length > 0) {
+    dashboardScene.setState({ variableDisplayScopes });
+  }
+
   dashboardScene.setInitialSaveModel(dto.spec, dto.metadata, apiVersion);
 
   // Enable panel profiling for this dashboard using the composed SceneRenderProfiler

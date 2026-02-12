@@ -57,6 +57,8 @@ export function transformVariableHideToEnum(hide?: VariableHideV1): VariableHide
       return 'hideVariable';
     case 3:
       return 'inControlsMenu';
+    case 4:
+      return 'inTabRow';
     default:
       return defaultVariableHide();
   }

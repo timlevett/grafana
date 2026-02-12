@@ -5682,8 +5682,14 @@
         "hidden-label": {
           "description": "Above the dashboard, but without showing the name of variable",
           "label": "Above dashboard, label hidden"
+        },
+        "in-tab-row": {
+          "description": "Displayed below a specific tab or row header",
+          "label": "In a tab/row"
         }
-      }
+      },
+      "scope-label": "Tab/Row",
+      "scope-placeholder": "Select a tab or row"
     },
     "variable-editor-form": {
       "aria-label-variable-editor-form": "Variable editor form",

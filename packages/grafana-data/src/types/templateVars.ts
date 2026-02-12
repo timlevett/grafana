@@ -51,6 +51,7 @@ export enum VariableHide {
   hideLabel,
   hideVariable,
   inControlsMenu,
+  inTabRow,
 }
 
 export interface AdHocVariableFilter {
@@ -197,6 +198,8 @@ export interface BaseVariableModel {
   error: any | null;
   description: string | null;
   usedInRepeat?: boolean;
+  /** When hide is inTabRow, the title of the tab or row to display this variable in */
+  displayScopeRef?: string;
 }
 
 export interface SnapshotVariableModel extends VariableWithOptions {

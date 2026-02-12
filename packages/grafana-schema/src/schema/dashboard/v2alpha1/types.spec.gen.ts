@@ -1109,6 +1109,8 @@ export interface QueryVariableSpec {
 	current: VariableOption;
 	label?: string;
 	hide: VariableHide;
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string;
 	refresh: VariableRefresh;
 	skipUrlSync: boolean;
 	description?: string;
@@ -1162,8 +1164,8 @@ export const defaultVariableOption = (): VariableOption => ({
 });
 
 // Determine if the variable shows on dashboard
-// Accepted values are `dontHide` (show label and value), `hideLabel` (show value only), `hideVariable` (show nothing).
-export type VariableHide = "dontHide" | "hideLabel" | "hideVariable";
+// Accepted values are `dontHide` (show label and value), `hideLabel` (show value only), `hideVariable` (show nothing), `inTabRow` (show in a specific tab or row).
+export type VariableHide = "dontHide" | "hideLabel" | "hideVariable" | "inTabRow";
 
 export const defaultVariableHide = (): VariableHide => ("dontHide");
 
@@ -1215,6 +1217,8 @@ export interface TextVariableSpec {
 	query: string;
 	label?: string;
 	hide: VariableHide;
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string;
 	skipUrlSync: boolean;
 	description?: string;
 }
@@ -1245,6 +1249,8 @@ export interface ConstantVariableSpec {
 	current: VariableOption;
 	label?: string;
 	hide: VariableHide;
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string;
 	skipUrlSync: boolean;
 	description?: string;
 }
@@ -1281,6 +1287,8 @@ export interface DatasourceVariableSpec {
 	allValue?: string;
 	label?: string;
 	hide: VariableHide;
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string;
 	skipUrlSync: boolean;
 	description?: string;
 	allowCustomValue: boolean;
@@ -1323,6 +1331,8 @@ export interface IntervalVariableSpec {
 	refresh: VariableRefresh;
 	label?: string;
 	hide: VariableHide;
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string;
 	skipUrlSync: boolean;
 	description?: string;
 }
@@ -1362,6 +1372,8 @@ export interface CustomVariableSpec {
 	allValue?: string;
 	label?: string;
 	hide: VariableHide;
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string;
 	skipUrlSync: boolean;
 	description?: string;
 	allowCustomValue: boolean;
@@ -1401,6 +1413,8 @@ export interface GroupByVariableSpec {
 	multi: boolean;
 	label?: string;
 	hide: VariableHide;
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string;
 	skipUrlSync: boolean;
 	description?: string;
 }
@@ -1434,6 +1448,8 @@ export interface AdhocVariableSpec {
 	defaultKeys: MetricFindValue[];
 	label?: string;
 	hide: VariableHide;
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string;
 	skipUrlSync: boolean;
 	description?: string;
 	allowCustomValue: boolean;
@@ -1503,6 +1519,8 @@ export interface SwitchVariableSpec {
 	disabledValue: string;
 	label?: string;
 	hide: VariableHide;
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string;
 	skipUrlSync: boolean;
 	description?: string;
 }

@@ -113,7 +113,7 @@ export function transformSceneToSaveModel(scene: DashboardScene, isSnapshot = fa
   }
 
   if (variablesSet instanceof SceneVariableSet) {
-    variables = sceneVariablesSetToVariables(variablesSet);
+    variables = sceneVariablesSetToVariables(variablesSet, undefined, state.variableDisplayScopes);
   }
 
   const controlsState = state.controls?.state;

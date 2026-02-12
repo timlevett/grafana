@@ -19,10 +19,13 @@ export enum VariableHide {
   hideLabel,
   hideVariable,
   inControlsMenu,
+  inTabRow,
 }
 
-export interface VariableModel extends Omit<raw.VariableModel, 'datasource'> {
+export interface VariableModel extends Omit<raw.VariableModel, 'datasource' | 'hide'> {
   datasource?: DataSourceRef | null;
+  hide?: VariableHide;
+  displayScopeRef?: string;
 }
 
 export interface Dashboard extends Omit<raw.Dashboard, 'templating' | 'annotations' | 'panels'> {

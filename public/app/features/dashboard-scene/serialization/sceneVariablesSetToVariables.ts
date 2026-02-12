@@ -51,7 +51,11 @@ import {
  *                           If `true`, the options for query variables are kept.
  *  */
 
-export function sceneVariablesSetToVariables(set: SceneVariables, keepQueryOptions?: boolean) {
+export function sceneVariablesSetToVariables(
+  set: SceneVariables,
+  keepQueryOptions?: boolean,
+  variableDisplayScopes?: Record<string, string>
+) {
   const variables: VariableModel[] = [];
 
   for (const variable of set.state.variables) {
@@ -275,6 +279,11 @@ export function sceneVariablesSetToVariables(set: SceneVariables, keepQueryOptio
     if (variable.sort === OldVariableSort.disabled) {
       delete variable.sort;
     }
+
+    // Add displayScopeRef for variables scoped to a tab/row
+    if (variable.hide === OldVariableHide.inTabRow && variableDisplayScopes?.[variable.name]) {
+      variable.displayScopeRef = variableDisplayScopes[variable.name];
+    }
   }
 
   return variables;
@@ -292,7 +301,8 @@ function variableValueOptionsToVariableOptions(varState: MultiValueVariable['sta
 export function sceneVariablesSetToSchemaV2Variables(
   set: SceneVariables,
   keepQueryOptions?: boolean,
-  dsReferencesMapping?: DSReferencesMapping
+  dsReferencesMapping?: DSReferencesMapping,
+  variableDisplayScopes?: Record<string, string>
 ): Array<
   | QueryVariableKind
   | TextVariableKind
@@ -583,6 +593,16 @@ export function sceneVariablesSetToSchemaV2Variables(
       // Do nothing
     } else {
       throw new Error('Unsupported variable type: ' + variable.state.type);
+    }
+  }
+
+  // Add displayScopeRef for variables scoped to a tab/row
+  if (variableDisplayScopes) {
+    for (const v of variables) {
+      const scopeRef = variableDisplayScopes[v.spec.name];
+      if (v.spec.hide === 'inTabRow' && scopeRef) {
+        v.spec.displayScopeRef = scopeRef;
+      }
     }
   }
 

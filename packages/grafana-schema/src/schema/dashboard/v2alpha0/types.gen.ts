@@ -1054,6 +1054,8 @@ export interface QueryVariableSpec {
 	includeAll: boolean;
 	allValue?: string;
 	placeholder?: string;
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string;
 }
 
 export const defaultQueryVariableSpec = (): QueryVariableSpec => ({
@@ -1087,7 +1089,7 @@ export const defaultVariableOption = (): VariableOption => ({
 
 // Determine if the variable shows on dashboard
 // Accepted values are `dontHide` (show label and value), `hideLabel` (show value only), `hideVariable` (show nothing).
-export type VariableHide = "dontHide" | "hideLabel" | "hideVariable";
+export type VariableHide = "dontHide" | "hideLabel" | "hideVariable" | "inTabRow";
 
 export const defaultVariableHide = (): VariableHide => ("dontHide");
 
@@ -1135,6 +1137,8 @@ export interface TextVariableSpec {
 	hide: VariableHide;
 	skipUrlSync: boolean;
 	description?: string;
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string;
 }
 
 export const defaultTextVariableSpec = (): TextVariableSpec => ({
@@ -1165,6 +1169,8 @@ export interface ConstantVariableSpec {
 	hide: VariableHide;
 	skipUrlSync: boolean;
 	description?: string;
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string;
 }
 
 export const defaultConstantVariableSpec = (): ConstantVariableSpec => ({
@@ -1201,6 +1207,8 @@ export interface DatasourceVariableSpec {
 	hide: VariableHide;
 	skipUrlSync: boolean;
 	description?: string;
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string;
 }
 
 export const defaultDatasourceVariableSpec = (): DatasourceVariableSpec => ({
@@ -1241,6 +1249,8 @@ export interface IntervalVariableSpec {
 	hide: VariableHide;
 	skipUrlSync: boolean;
 	description?: string;
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string;
 }
 
 export const defaultIntervalVariableSpec = (): IntervalVariableSpec => ({
@@ -1280,6 +1290,8 @@ export interface CustomVariableSpec {
 	hide: VariableHide;
 	skipUrlSync: boolean;
 	description?: string;
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string;
 }
 
 export const defaultCustomVariableSpec = (): CustomVariableSpec => ({
@@ -1315,6 +1327,8 @@ export interface GroupByVariableSpec {
 	hide: VariableHide;
 	skipUrlSync: boolean;
 	description?: string;
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string;
 }
 
 export const defaultGroupByVariableSpec = (): GroupByVariableSpec => ({
@@ -1348,6 +1362,8 @@ export interface AdhocVariableSpec {
 	hide: VariableHide;
 	skipUrlSync: boolean;
 	description?: string;
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string;
 }
 
 export const defaultAdhocVariableSpec = (): AdhocVariableSpec => ({

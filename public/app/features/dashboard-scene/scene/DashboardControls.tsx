@@ -126,7 +126,9 @@ export class DashboardControls extends SceneObjectBase<DashboardControlsState> {
     const dashboard = getDashboardSceneFor(this);
     const hasVariables = sceneGraph
       .getVariables(this)
-      ?.state.variables.some((v) => v.state.hide !== VariableHide.hideVariable);
+      ?.state.variables.some(
+        (v) => v.state.hide !== VariableHide.hideVariable && v.state.hide !== VariableHide.inTabRow
+      );
     const hasAnnotations = sceneGraph.getDataLayers(this).some((d) => d.state.isEnabled && !d.state.isHidden);
     const hasLinks = getDashboardSceneFor(this).state.links?.length > 0;
     const hideLinks = this.state.hideLinksControls || !hasLinks;
@@ -156,7 +158,9 @@ function DashboardControlsRenderer({ model }: SceneComponentProps<DashboardContr
 
   // Get adhoc and groupby variables for drilldown controls
   const { variables } = sceneGraph.getVariables(dashboard)?.useState() ?? { variables: [] };
-  const visibleVariables = variables.filter((v) => v.state.hide !== VariableHide.inControlsMenu);
+  const visibleVariables = variables.filter(
+    (v) => v.state.hide !== VariableHide.inControlsMenu && v.state.hide !== VariableHide.inTabRow
+  );
   const adHocVar = visibleVariables.find((v) => sceneUtils.isAdHocVariable(v));
   const groupByVar = visibleVariables.find((v) => sceneUtils.isGroupByVariable(v));
   const useUnifiedDrilldownUI = config.featureToggles.dashboardAdHocAndGroupByWrapper && adHocVar && groupByVar;

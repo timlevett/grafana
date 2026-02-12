@@ -14,13 +14,17 @@ function useVariableHasMultiProps(variable: MultiValueVariable) {
   return hasMultiProps;
 }
 
-export function useVariableSelectionOptionsCategory(variable: MultiValueVariable): OptionsPaneCategoryDescriptor {
+export function useVariableSelectionOptionsCategory(variable: MultiValueVariable | null): OptionsPaneCategoryDescriptor | null {
   const multiValueId = useId();
   const includeAllId = useId();
   const customAllValueId = useId();
   const allowCustomId = useId();
 
   return useMemo(() => {
+    if (!variable) {
+      return null;
+    }
+
     return new OptionsPaneCategoryDescriptor({
       title: t('dashboard.edit-pane.variable.selection-options.category', 'Selection options'),
       id: 'selection-options-category',

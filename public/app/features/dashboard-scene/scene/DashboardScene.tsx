@@ -160,6 +160,8 @@ export interface DashboardSceneState extends SceneObjectState {
   editPane: DashboardEditPane;
   /** Manages dragging/dropping of layout items */
   layoutOrchestrator?: DashboardLayoutOrchestrator;
+  /** Maps variable name -> tab/row title for variables with hide=inTabRow */
+  variableDisplayScopes?: Record<string, string>;
 }
 
 export class DashboardScene extends SceneObjectBase<DashboardSceneState> implements LayoutParent {

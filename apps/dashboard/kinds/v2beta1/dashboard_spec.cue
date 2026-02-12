@@ -779,8 +779,8 @@ VariableSort: "disabled" | "alphabeticalAsc" | "alphabeticalDesc" | "numericalAs
 VariableRefresh: *"never" | "onDashboardLoad" | "onTimeRangeChanged"
 
 // Determine if the variable shows on dashboard
-// Accepted values are `dontHide` (show label and value), `hideLabel` (show value only), `hideVariable` (show nothing), `inControlsMenu` (show in a drop-down menu).
-VariableHide: *"dontHide" | "hideLabel" | "hideVariable" | "inControlsMenu"
+// Accepted values are `dontHide` (show label and value), `hideLabel` (show value only), `hideVariable` (show nothing), `inControlsMenu` (show in a drop-down menu), `inTabRow` (show in a specific tab or row).
+VariableHide: *"dontHide" | "hideLabel" | "hideVariable" | "inControlsMenu" | "inTabRow"
 
 // Determine whether regex applies to variable value or display text
 // Accepted values are `value` (apply to value used in queries) or `text` (apply to display text shown to users)
@@ -817,6 +817,8 @@ QueryVariableSpec: {
 	}
 	label?:       string
 	hide:         VariableHide
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string
 	refresh:      VariableRefresh
 	skipUrlSync:  bool | *false
 	description?: string
@@ -851,6 +853,8 @@ TextVariableSpec: {
 	query:        string | *""
 	label?:       string
 	hide:         VariableHide
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string
 	skipUrlSync:  bool | *false
 	description?: string
 }
@@ -871,6 +875,8 @@ ConstantVariableSpec: {
 	}
 	label?:       string
 	hide:         VariableHide
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string
 	skipUrlSync:  bool | *false
 	description?: string
 }
@@ -897,6 +903,8 @@ DatasourceVariableSpec: {
 	allValue?:    string
 	label?:       string
 	hide:         VariableHide
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string
 	skipUrlSync:  bool | *false
 	description?: string
 	allowCustomValue: bool | *true
@@ -923,6 +931,8 @@ IntervalVariableSpec: {
 	refresh:      "onTimeRangeChanged"
 	label?:       string
 	hide:         VariableHide
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string
 	skipUrlSync:  bool | *false
 	description?: string
 }
@@ -944,6 +954,8 @@ CustomVariableSpec: {
 	allValue?:    string
 	label?:       string
 	hide:         VariableHide
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string
 	skipUrlSync:  bool | *false
 	description?: string
 	allowCustomValue: bool | *true
@@ -963,6 +975,8 @@ SwitchVariableSpec: {
 	disabledValue: string | *"false"
 	label?:        string
 	hide:          VariableHide
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string
 	skipUrlSync:   bool | *false
 	description?:  string
 }
@@ -984,6 +998,8 @@ GroupByVariableSpec: {
 	multi:        bool | *false
 	label?:       string
 	hide:         VariableHide
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string
 	skipUrlSync:  bool | *false
 	description?: string
 }
@@ -1006,6 +1022,8 @@ AdhocVariableSpec: {
 	defaultKeys: [...MetricFindValue] | *[]
 	label?:       string
 	hide:         VariableHide
+	// When hide is inTabRow, the title of the tab or row to display this variable in
+	displayScopeRef?: string
 	skipUrlSync:  bool | *false
 	description?: string
 	allowCustomValue: bool | *true

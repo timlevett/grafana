@@ -507,7 +507,12 @@ function getVariables(oldDash: DashboardSceneState, dsReferencesMapping?: DSRefe
   > = [];
 
   if (variablesSet instanceof SceneVariableSet) {
-    variables = sceneVariablesSetToSchemaV2Variables(variablesSet, false, dsReferencesMapping);
+    variables = sceneVariablesSetToSchemaV2Variables(
+      variablesSet,
+      false,
+      dsReferencesMapping,
+      oldDash.variableDisplayScopes
+    );
   }
 
   return variables;

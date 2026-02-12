@@ -698,7 +698,7 @@ VariableRefresh: *"never" | "onDashboardLoad" | "onTimeRangeChanged"
 
 // Determine if the variable shows on dashboard
 // Accepted values are `dontHide` (show label and value), `hideLabel` (show value only), `hideVariable` (show nothing).
-VariableHide: *"dontHide" | "hideLabel" | "hideVariable"
+VariableHide: *"dontHide" | "hideLabel" | "hideVariable" | "inTabRow"
 
 
 // FIXME: should we introduce this? --- Variable value option
@@ -742,6 +742,8 @@ QueryVariableSpec: {
   includeAll: bool | *false
   allValue?: string
   placeholder?: string
+  // When hide is inTabRow, the title of the tab or row to display this variable in
+  displayScopeRef?: string
 }
 
 // Query variable kind
@@ -762,6 +764,8 @@ TextVariableSpec: {
   hide: VariableHide
   skipUrlSync: bool | *false
   description?: string
+  // When hide is inTabRow, the title of the tab or row to display this variable in
+  displayScopeRef?: string
 }
 
 // Text variable kind
@@ -782,6 +786,8 @@ ConstantVariableSpec: {
   hide: VariableHide
   skipUrlSync: bool | *false
   description?: string
+  // When hide is inTabRow, the title of the tab or row to display this variable in
+  displayScopeRef?: string
 }
 
 // Constant variable kind
@@ -808,6 +814,8 @@ DatasourceVariableSpec: {
   hide: VariableHide
   skipUrlSync: bool | *false
   description?: string
+  // When hide is inTabRow, the title of the tab or row to display this variable in
+  displayScopeRef?: string
 }
 
 // Datasource variable kind
@@ -833,6 +841,8 @@ IntervalVariableSpec: {
   hide: VariableHide
   skipUrlSync: bool | *false
   description?: string
+  // When hide is inTabRow, the title of the tab or row to display this variable in
+  displayScopeRef?: string
 }
 
 // Interval variable kind
@@ -854,6 +864,8 @@ CustomVariableSpec: {
   hide: VariableHide
   skipUrlSync: bool | *false
   description?: string
+  // When hide is inTabRow, the title of the tab or row to display this variable in
+  displayScopeRef?: string
 }
 
 // Custom variable kind
@@ -876,6 +888,8 @@ GroupByVariableSpec: {
   hide: VariableHide
   skipUrlSync: bool | *false
   description?: string
+  // When hide is inTabRow, the title of the tab or row to display this variable in
+  displayScopeRef?: string
 }
 
 // Group variable kind
@@ -895,6 +909,8 @@ AdhocVariableSpec: {
   hide: VariableHide
   skipUrlSync: bool | *false
   description?: string
+  // When hide is inTabRow, the title of the tab or row to display this variable in
+  displayScopeRef?: string
 }
 
 // Define the MetricFindValue type

@@ -8,6 +8,8 @@ import { locationService } from '@grafana/runtime';
 import { SceneComponentProps, sceneGraph } from '@grafana/scenes';
 import { Box, Icon, Tab, TabContent, Tooltip, useElementSelection, usePointerDistance, useStyles2 } from '@grafana/ui';
 
+import { ScopedVariableControls } from '../ScopedVariableControls';
+
 import { useIsConditionallyHidden } from '../../conditional-rendering/hooks/useIsConditionallyHidden';
 import { isRepeatCloneOrChildOf } from '../../utils/clone';
 import { getDashboardSceneFor, useDashboardState } from '../../utils/utils';
@@ -143,17 +145,20 @@ interface TabItemLayoutRendererProps {
 }
 
 export function TabItemLayoutRenderer({ tab, isEditing }: TabItemLayoutRendererProps) {
-  const { layout, key } = tab.useState();
+  const { layout, key, title } = tab.useState();
   const styles = useStyles2(getStyles);
   const [_, conditionalRenderingClass, conditionalRenderingOverlay] = useIsConditionallyHidden(
     tab.state.conditionalRendering
   );
+  const dashboard = getDashboardSceneFor(tab);
+  const interpolatedTitle = sceneGraph.interpolate(tab, title, undefined, 'text');
 
   return (
     <TabContent
       className={cx(styles.tabContentContainer, isEditing && conditionalRenderingClass)}
       {...{ [DASHBOARD_DROP_TARGET_KEY_ATTR]: key }}
     >
+      <ScopedVariableControls scopeTitle={interpolatedTitle} dashboard={dashboard} />
       <layout.Component model={layout} />
       {isEditing && conditionalRenderingOverlay}
     </TabContent>

@@ -10,27 +10,29 @@ import { OptionsPaneCategoryDescriptor } from 'app/features/dashboard/components
 import { OptionsPaneItemDescriptor } from 'app/features/dashboard/components/PanelEditor/OptionsPaneItemDescriptor';
 
 import { dashboardEditActions } from '../../edit-pane/shared';
+import { DashboardScene } from '../../scene/DashboardScene';
 import { useEditPaneInputAutoFocus } from '../../scene/layouts-shared/utils';
 import { BulkActionElement } from '../../scene/types/BulkActionElement';
 import { EditableDashboardElement, EditableDashboardElementInfo } from '../../scene/types/EditableDashboardElement';
 import { VariableDisplaySelect } from '../../settings/variables/components/VariableDisplaySelect';
 import { getEditableVariableDefinition, validateVariableName } from '../../settings/variables/utils';
 import { DashboardInteractions } from '../../utils/interactions';
+import { getDashboardSceneFor } from '../../utils/utils';
 
 import { useVariableSelectionOptionsCategory } from './useVariableSelectionOptionsCategory';
 
-// TODO fix conditional hook usage here...
 function useEditPaneOptions(this: VariableEditableElement, isNewElement: boolean): OptionsPaneCategoryDescriptor[] {
   const variable = this.variable;
+  const isLocalVariable = variable instanceof LocalValueVariable;
+  const isMultiValue = variable instanceof MultiValueVariable;
+
   const variableOptionsCategoryId = useId();
   const variableNameId = useId();
   const labelId = useId();
   const descriptionId = useId();
   const variableDisplayId = useId();
 
-  if (variable instanceof LocalValueVariable) {
-    return useLocalVariableOptions(variable);
-  }
+  const localOptions = useLocalVariableOptions(isLocalVariable ? variable : null);
 
   const basicOptions = useMemo(() => {
     return new OptionsPaneCategoryDescriptor({ title: '', id: variableOptionsCategoryId })
@@ -67,12 +69,18 @@ function useEditPaneOptions(this: VariableEditableElement, isNewElement: boolean
       );
   }, [variableOptionsCategoryId, variableNameId, labelId, descriptionId, variableDisplayId, variable, isNewElement]);
 
-  const categories = [basicOptions];
   const typeCategory = useVariableTypeCategory(variable);
+  const selectionCategory = useVariableSelectionOptionsCategory(isMultiValue ? variable : null);
+
+  if (isLocalVariable) {
+    return localOptions;
+  }
+
+  const categories = [basicOptions];
   categories.push(typeCategory);
 
-  if (variable instanceof MultiValueVariable) {
-    categories.push(useVariableSelectionOptionsCategory(variable));
+  if (selectionCategory) {
+    categories.push(selectionCategory);
   }
 
   return categories;
@@ -185,6 +193,20 @@ function VariableNameInput({ variable, isNewElement }: { variable: SceneVariable
             oldValue: oldName.current,
             newValue: name,
           });
+
+          // Update variableDisplayScopes key when a variable is renamed
+          try {
+            const dashboard = getDashboardSceneFor(variable);
+            const scopes = dashboard.state.variableDisplayScopes;
+            if (scopes && oldName.current in scopes) {
+              const newScopes = { ...scopes };
+              newScopes[name] = newScopes[oldName.current];
+              delete newScopes[oldName.current];
+              dashboard.setState({ variableDisplayScopes: newScopes });
+            }
+          } catch {
+            // Not in a dashboard context
+          }
         }}
         data-testid={selectors.components.PanelEditor.ElementEditPane.variableNameInput}
         required
@@ -256,7 +278,16 @@ function VariableDescriptionTextArea({ variable, id }: VariableInputProps) {
 }
 
 function VariableDisplayInput({ variable }: VariableInputProps) {
-  const { hide: display = VariableHide.dontHide } = variable.useState();
+  const { hide: display = VariableHide.dontHide, name } = variable.useState();
+
+  let dashboard: DashboardScene | undefined;
+  try {
+    dashboard = getDashboardSceneFor(variable);
+  } catch {
+    // May not be in a dashboard context
+  }
+
+  const [scopeRef, setScopeRef] = useState<string | undefined>(() => dashboard?.state.variableDisplayScopes?.[name]);
 
   const onChange = (option: VariableHide) => {
     dashboardEditActions.changeVariableHideValue({
@@ -266,7 +297,31 @@ function VariableDisplayInput({ variable }: VariableInputProps) {
     });
   };
 
-  return <VariableDisplaySelect display={display} type={variable.state.type} onChange={onChange} />;
+  const onScopeChange = (ref: string | undefined) => {
+    setScopeRef(ref);
+    if (!dashboard) {
+      return;
+    }
+    const scopes = { ...dashboard.state.variableDisplayScopes };
+    if (ref) {
+      scopes[name] = ref;
+    } else {
+      delete scopes[name];
+    }
+    dashboard.setState({ variableDisplayScopes: scopes });
+  };
+
+  return (
+    <VariableDisplaySelect
+      display={display}
+      type={variable.state.type}
+      onChange={onChange}
+      dashboard={dashboard}
+      variableName={name}
+      scopeRef={scopeRef}
+      onScopeChange={onScopeChange}
+    />
+  );
 }
 
 function useVariableTypeCategory(variable: SceneVariable) {
@@ -329,10 +384,14 @@ function OpenOldVariableEditButton({ variable }: VariableInputProps) {
   );
 }
 
-function useLocalVariableOptions(variable: LocalValueVariable): OptionsPaneCategoryDescriptor[] {
+function useLocalVariableOptions(variable: LocalValueVariable | null): OptionsPaneCategoryDescriptor[] {
   const localVariableOptionsCategoryId = useId();
   const localVariableId = useId();
   return useMemo(() => {
+    if (!variable) {
+      return [];
+    }
+
     const category = new OptionsPaneCategoryDescriptor({
       title: '',
       id: localVariableOptionsCategoryId,
