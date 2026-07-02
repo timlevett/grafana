@@ -16116,6 +16116,17 @@
       "label-value": "Value",
       "tooltip-select-label-indicating-values": "Select the label indicating the values name"
     },
+    "jq-transformer-editor": {
+      "description": {
+        "reshape-with-jq": "Reshape data with a jq (jqlang.org) program."
+      },
+      "label-query": "Query",
+      "name": {
+        "jq": "jq"
+      },
+      "placeholder-query": "e.g. map(select(.value > 10))",
+      "query-description": "Rows from each frame are passed as an array to a <2>jq</2> program. A documented subset of jq is supported."
+    },
     "jsonpath-editor": {
       "add-path": "Add path",
       "label-alias": "Alias",

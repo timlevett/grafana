@@ -521,6 +521,27 @@ export const getStandardTransformers = (): TransformerRegistryItem[] => {
       imageLight: extractFieldsLight,
     }),
     makeLazyRegistryItem({
+      id: DataTransformerID.jq,
+      editor: lazy(() =>
+        import('./jq/JqTransformerEditor').then((m) => ({
+          default: m.JqTransformerEditor,
+        }))
+      ),
+      transformation: () => import('./jq/jqTransformer').then((m) => m.jqTransformer),
+      // Keep in sync with jqTransformer.defaultOptions in ./jq/jqTransformer.ts.
+      defaultOptions: { query: '.' },
+      isApplicable: undefined,
+      isApplicableDescription: undefined,
+      name: t('transformers.jq-transformer-editor.name.jq', 'jq'),
+      description: t(
+        'transformers.jq-transformer-editor.description.reshape-with-jq',
+        'Reshape data with a jq (jqlang.org) program.'
+      ),
+      categories: new Set([TransformerCategory.Reformat]),
+      imageDark: extractFieldsDark,
+      imageLight: extractFieldsLight,
+    }),
+    makeLazyRegistryItem({
       id: DataTransformerID.heatmap,
       editor: lazy(() =>
         import('./calculateHeatmap/HeatmapTransformerEditor').then((m) => ({
