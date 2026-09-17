@@ -14,6 +14,7 @@ import { type WeekStart } from '../WeekStartPicker';
 import { Body } from './CalendarBody';
 import { Footer } from './CalendarFooter';
 import { Header } from './CalendarHeader';
+import { type TimeRangeBound } from './types';
 
 const getStyles = (theme: GrafanaTheme2, isReversed = false) => {
   const visualRefreshEnabled = theme.flags.visualDesignRefresh;
@@ -69,6 +70,10 @@ export interface TimePickerCalendarProps {
   isFullscreen: boolean;
   timeZone?: TimeZone;
   isReversed?: boolean;
+  /** Earliest selectable date. */
+  minDate?: TimeRangeBound;
+  /** Latest selectable date. */
+  maxDate?: TimeRangeBound;
 }
 
 function TimePickerCalendar(props: TimePickerCalendarProps) {

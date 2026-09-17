@@ -11,6 +11,7 @@ import { getWeekStart, type WeekStart } from '../WeekStartPicker';
 import { adjustDateForReactCalendar } from '../utils/adjustDateForReactCalendar';
 
 import { type TimePickerCalendarProps } from './TimePickerCalendar';
+import { resolveTimeRangeBound } from './types';
 
 const weekStartMap: Record<WeekStart, CalendarType> = {
   saturday: 'islamic',
@@ -18,7 +19,7 @@ const weekStartMap: Record<WeekStart, CalendarType> = {
   monday: 'iso8601',
 };
 
-export function Body({ onChange, from, to, timeZone, weekStart }: TimePickerCalendarProps) {
+export function Body({ onChange, from, to, timeZone, weekStart, minDate, maxDate }: TimePickerCalendarProps) {
   const value = inputToValue(from, to, new Date(), timeZone);
   const onCalendarChange = useOnCalendarChange(onChange, timeZone);
   const styles = useStyles2(getBodyStyles);
@@ -32,6 +33,8 @@ export function Body({ onChange, from, to, timeZone, weekStart }: TimePickerCale
       className={styles.body}
       tileClassName={styles.title}
       value={value}
+      minDate={resolveTimeRangeBound(minDate)}
+      maxDate={resolveTimeRangeBound(maxDate)}
       nextLabel={<Icon name="angle-right" />}
       nextAriaLabel={t('time-picker.calendar.next-month', 'Next month')}
       prevLabel={<Icon name="angle-left" />}

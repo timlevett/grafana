@@ -96,20 +96,21 @@ func (pd *PublicDashboardServiceImpl) GetPublicDashboardForView(ctx context.Cont
 
 	metrics.MFolderIDsServiceCount.WithLabelValues(metrics.PublicDashboards).Inc()
 	meta := dtos.DashboardMeta{
-		Slug:                   dash.Slug,
-		Type:                   dashboards.DashTypeDB,
-		CanStar:                false,
-		CanSave:                false,
-		CanEdit:                false,
-		CanAdmin:               false,
-		CanDelete:              false,
-		Created:                dash.Created,
-		Updated:                dash.Updated,
-		Version:                dash.Version,
-		IsFolder:               false,
-		FolderId:               dash.FolderID, // nolint:staticcheck
-		FolderUid:              dash.FolderUID,
-		PublicDashboardEnabled: pubdash.IsEnabled,
+		Slug:                          dash.Slug,
+		Type:                          dashboards.DashTypeDB,
+		CanStar:                       false,
+		CanSave:                       false,
+		CanEdit:                       false,
+		CanAdmin:                      false,
+		CanDelete:                     false,
+		Created:                       dash.Created,
+		Updated:                       dash.Updated,
+		Version:                       dash.Version,
+		IsFolder:                      false,
+		FolderId:                      dash.FolderID, // nolint:staticcheck
+		FolderUid:                     dash.FolderUID,
+		PublicDashboardEnabled:        pubdash.IsEnabled,
+		PublicDashboardTimeRangeLimit: publicDashboardTimeRangeLimitDTO(pubdash.TimeRangeLimit),
 	}
 	if isDashboardV2(dash) {
 		sanitizeDataV2(dash.Data)
@@ -596,7 +597,7 @@ func (pd *PublicDashboardServiceImpl) newCreatePublicDashboard(ctx context.Conte
 		IsEnabled:            isEnabled,
 		AnnotationsEnabled:   annotationsEnabled,
 		TimeSelectionEnabled: timeSelectionEnabled,
-		TimeSettings:         &models.TimeSettings{},
+		TimeRangeLimit:       newTimeRangeLimitOrNil(dto.PublicDashboard.TimeRangeLimit),
 		Share:                share,
 		CreatedBy:            dto.UserId,
 		CreatedAt:            now,
@@ -612,6 +613,16 @@ func newUpdatePublicDashboard(dto *models.SavePublicDashboardDTO, pd *models.Pub
 	isEnabled := returnValueOrDefault(pubdashDTO.IsEnabled, pd.IsEnabled)
 	annotationsEnabled := returnValueOrDefault(pubdashDTO.AnnotationsEnabled, pd.AnnotationsEnabled)
 
+	// nil means "leave the limit unchanged"; an empty limit clears it.
+	timeRangeLimit := pd.TimeRangeLimit
+	if pubdashDTO.TimeRangeLimit != nil {
+		timeRangeLimit = newTimeRangeLimitOrNil(pubdashDTO.TimeRangeLimit)
+	}
+	// The limit only has meaning while the time picker is enabled.
+	if !timeSelectionEnabled {
+		timeRangeLimit = nil
+	}
+
 	share := pubdashDTO.Share
 	if pubdashDTO.Share == "" {
 		share = pd.Share
@@ -623,11 +634,20 @@ func newUpdatePublicDashboard(dto *models.SavePublicDashboardDTO, pd *models.Pub
 		IsEnabled:            isEnabled,
 		AnnotationsEnabled:   annotationsEnabled,
 		TimeSelectionEnabled: timeSelectionEnabled,
-		TimeSettings:         pd.TimeSettings,
+		TimeRangeLimit:       timeRangeLimit,
 		Share:                share,
 		UpdatedBy:            dto.UserId,
 		UpdatedAt:            time.Now(),
 	}
+}
+
+// newTimeRangeLimitOrNil normalizes an empty limit to nil so that "no limit" is
+// stored consistently.
+func newTimeRangeLimitOrNil(limit *models.TimeRangeLimit) *models.TimeRangeLimit {
+	if limit == nil || (limit.From == "" && limit.To == "") {
+		return nil
+	}
+	return limit
 }
 
 func returnValueOrDefault(value *bool, defaultValue bool) bool {
@@ -636,4 +656,11 @@ func returnValueOrDefault(value *bool, defaultValue bool) bool {
 	}
 
 	return defaultValue
+}
+
+func publicDashboardTimeRangeLimitDTO(limit *models.TimeRangeLimit) *dtos.PublicDashboardTimeRangeLimit {
+	if limit == nil || (limit.From == "" && limit.To == "") {
+		return nil
+	}
+	return &dtos.PublicDashboardTimeRangeLimit{From: limit.From, To: limit.To}
 }

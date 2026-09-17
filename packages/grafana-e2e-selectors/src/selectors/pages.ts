@@ -921,6 +921,15 @@ export const versionedPages = {
       EnableTimeRangeSwitch: {
         '9.4.0': 'data-testid public dashboard on off switch for time range',
       },
+      LimitTimeRangeSwitch: {
+        '13.3.0': 'data-testid public dashboard limit time range switch',
+      },
+      LimitTimeRangeFromInput: {
+        '13.3.0': 'data-testid public dashboard limit time range from input',
+      },
+      LimitTimeRangeToInput: {
+        '13.3.0': 'data-testid public dashboard limit time range to input',
+      },
       EmailSharingConfiguration: {
         Container: {
           '9.5.0': 'data-testid email sharing config container',
@@ -1112,6 +1121,9 @@ export const versionedPages = {
     },
     controls: {
       '11.0.0': 'public-dashboard-controls',
+    },
+    timeRangeLimitInfo: {
+      '13.3.0': 'public-dashboard-time-range-limit-info',
     },
   },
   RequestViewAccess: {

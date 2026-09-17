@@ -35,6 +35,15 @@ type DashboardMeta struct {
 	ProvisionedExternalId  string                             `json:"provisionedExternalId"`
 	AnnotationsPermissions *dashboardsV1.AnnotationPermission `json:"annotationsPermissions"`
 	PublicDashboardEnabled bool                               `json:"publicDashboardEnabled,omitempty"`
+	// PublicDashboardTimeRangeLimit restricts the time range a public dashboard
+	// viewer can select. It is only set for public dashboards.
+	PublicDashboardTimeRangeLimit *PublicDashboardTimeRangeLimit `json:"publicDashboardTimeRangeLimit,omitempty"`
+}
+
+// PublicDashboardTimeRangeLimit is the allowed from/to window for a public dashboard.
+type PublicDashboardTimeRangeLimit struct {
+	From string `json:"from,omitempty"`
+	To   string `json:"to,omitempty"`
 }
 
 type DashboardFullWithMeta struct {

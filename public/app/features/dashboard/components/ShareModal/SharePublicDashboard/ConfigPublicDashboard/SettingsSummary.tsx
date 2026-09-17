@@ -4,12 +4,15 @@ import { type GrafanaTheme2, type TimeRange } from '@grafana/data';
 import { Trans, t } from '@grafana/i18n';
 import { Spinner, TimeRangeLabel, useStyles2 } from '@grafana/ui';
 
+import { type PublicDashboardTimeRangeLimit } from '../SharePublicDashboardUtils';
+
 export interface Props {
   timeRange: TimeRange;
   className?: string;
   isDataLoading?: boolean;
   timeSelectionEnabled?: boolean;
   annotationsEnabled?: boolean;
+  timeRangeLimit?: PublicDashboardTimeRangeLimit;
 }
 
 export function SettingsSummary({
@@ -18,6 +21,7 @@ export function SettingsSummary({
   timeRange,
   timeSelectionEnabled,
   annotationsEnabled,
+  timeRangeLimit,
 }: Props) {
   const styles = useStyles2(getStyles);
 
@@ -54,6 +58,14 @@ export function SettingsSummary({
       <span className={styles.summary}>
         {annotationsEnabled ? translatedAnnotationShownStatus : translatedAnnotationHiddenStatus}
       </span>
+      {timeRangeLimit && (
+        <span className={styles.summary}>
+          {t('public-dashboard.settings-summary.time-range-limit-text', 'Time range limit = {{from}} to {{to}}', {
+            from: timeRangeLimit.from,
+            to: timeRangeLimit.to,
+          })}
+        </span>
+      )}
     </div>
   );
 }

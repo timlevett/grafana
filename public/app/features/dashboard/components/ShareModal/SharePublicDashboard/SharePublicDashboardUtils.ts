@@ -17,7 +17,15 @@ export interface PublicDashboardSettings {
   annotationsEnabled: boolean;
   isEnabled: boolean;
   timeSelectionEnabled: boolean;
+  timeRangeLimit?: PublicDashboardTimeRangeLimit;
   share: PublicDashboardShareType;
+}
+
+// Restricts the time range a public dashboard viewer can select. From and To
+// accept Grafana time strings, relative (for example now-30d) or exact.
+export interface PublicDashboardTimeRangeLimit {
+  from: string;
+  to: string;
 }
 
 export interface PublicDashboard extends PublicDashboardSettings {

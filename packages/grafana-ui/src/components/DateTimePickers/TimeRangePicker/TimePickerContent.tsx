@@ -26,6 +26,7 @@ import { TimePickerTitle } from './TimePickerTitle';
 import { TimeRangeContent } from './TimeRangeContent';
 import { TimeRangeList } from './TimeRangeList';
 import { mapOptionToTimeRange, mapRangeToTimeOption } from './mapper';
+import { resolveTimeRangeBound, type TimeRangeBound } from './types';
 
 interface Props {
   value: TimeRange;
@@ -45,6 +46,8 @@ interface Props {
   hideQuickRanges?: boolean;
   widthOverride?: number;
   weekStart?: WeekStart;
+  minDate?: TimeRangeBound;
+  maxDate?: TimeRangeBound;
 }
 
 export interface PropsWithScreenSize extends Props {
@@ -71,20 +74,28 @@ export const TimePickerContentWithScreenSize = (props: PropsWithScreenSize) => {
     hideTimeZone,
     onChangeTimeZone,
     onChangeFiscalYearStartMonth,
+    minDate,
+    maxDate,
   } = props;
   const isHistoryEmpty = !history?.length;
   const isContainerTall =
     (isFullscreen && showHistory) || (!isFullscreen && ((showHistory && !isHistoryEmpty) || !hideQuickRanges));
   const styles = useStyles2(getStyles, isReversed, hideQuickRanges, isContainerTall, isFullscreen);
   const historyOptions = mapToHistoryOptions(history, timeZone);
-  const baseTimeOption = useTimeOption(value.raw, quickOptions);
   const [searchTerm, setSearchQuery] = useState('');
 
+  const boundedQuickOptions = useMemo(
+    () => quickOptions.filter((option) => isOptionWithinBounds(option, minDate, maxDate, timeZone)),
+    [quickOptions, minDate, maxDate, timeZone]
+  );
+
+  const baseTimeOption = useTimeOption(value.raw, boundedQuickOptions);
+
   const { filteredQuickOptions, customTimeOption } = useMemo(() => {
-    const filtered = quickOptions.filter((o) => o.display.toLowerCase().includes(searchTerm.toLowerCase()));
+    const filtered = boundedQuickOptions.filter((o) => o.display.toLowerCase().includes(searchTerm.toLowerCase()));
     const customTimeOption = isValidGrafanaDuration(searchTerm) && rangeUtil.describeTextRange(searchTerm);
 
-    if (customTimeOption) {
+    if (customTimeOption && isOptionWithinBounds(customTimeOption, minDate, maxDate, timeZone)) {
       const alreadyExists = filtered.some((o) => o.from === customTimeOption.from && o.to === customTimeOption.to);
 
       if (!alreadyExists) {
@@ -93,7 +104,7 @@ export const TimePickerContentWithScreenSize = (props: PropsWithScreenSize) => {
     }
 
     return { filteredQuickOptions: filtered, customTimeOption: undefined };
-  }, [searchTerm, quickOptions]);
+  }, [searchTerm, boundedQuickOptions, minDate, maxDate, timeZone]);
 
   const timeOption = customTimeOption || baseTimeOption;
 
@@ -149,7 +160,18 @@ export const TimePickerContent = (props: Props) => {
 };
 
 const NarrowScreenForm = (props: FormProps) => {
-  const { value, hideQuickRanges, onChange, timeZone, historyOptions = [], showHistory, onError, weekStart } = props;
+  const {
+    value,
+    hideQuickRanges,
+    onChange,
+    timeZone,
+    historyOptions = [],
+    showHistory,
+    onError,
+    weekStart,
+    minDate,
+    maxDate,
+  } = props;
   const styles = useStyles2(getNarrowScreenStyles);
   const isAbsolute = isDateTime(value.raw.from) || isDateTime(value.raw.to);
   const [collapsedFlag, setCollapsedFlag] = useState(!isAbsolute);
@@ -190,6 +212,8 @@ const NarrowScreenForm = (props: FormProps) => {
               isFullscreen={false}
               onError={onError}
               weekStart={weekStart}
+              minDate={minDate}
+              maxDate={maxDate}
             />
           </div>
           {showHistory && (
@@ -207,7 +231,18 @@ const NarrowScreenForm = (props: FormProps) => {
 };
 
 const FullScreenForm = (props: FormProps) => {
-  const { onChange, value, timeZone, fiscalYearStartMonth, isReversed, historyOptions, onError, weekStart } = props;
+  const {
+    onChange,
+    value,
+    timeZone,
+    fiscalYearStartMonth,
+    isReversed,
+    historyOptions,
+    onError,
+    weekStart,
+    minDate,
+    maxDate,
+  } = props;
   const styles = useStyles2(getFullScreenStyles, props.hideQuickRanges);
   const onChangeTimeOption = (timeOption: TimeOption) => {
     return onChange(mapOptionToTimeRange(timeOption, timeZone));
@@ -230,6 +265,8 @@ const FullScreenForm = (props: FormProps) => {
           isReversed={isReversed}
           onError={onError}
           weekStart={weekStart}
+          minDate={minDate}
+          maxDate={maxDate}
         />
       </div>
       {props.showHistory && (
@@ -290,6 +327,32 @@ const useTimeOption = (raw: RawTimeRange, quickOptions: TimeOption[]): TimeOptio
     });
   }, [raw, quickOptions]);
 };
+
+// A quick range is allowed only when it fits entirely within the optional bounds.
+function isOptionWithinBounds(
+  option: TimeOption,
+  minDate?: TimeRangeBound,
+  maxDate?: TimeRangeBound,
+  timeZone?: TimeZone
+): boolean {
+  const resolvedMin = resolveTimeRangeBound(minDate);
+  const resolvedMax = resolveTimeRangeBound(maxDate);
+
+  if (!resolvedMin && !resolvedMax) {
+    return true;
+  }
+
+  const range = rangeUtil.convertRawToRange({ from: option.from, to: option.to }, timeZone);
+
+  if (resolvedMin && range.from.valueOf() < resolvedMin.getTime()) {
+    return false;
+  }
+  if (resolvedMax && range.to.valueOf() > resolvedMax.getTime()) {
+    return false;
+  }
+
+  return true;
+}
 
 const getStyles = (
   theme: GrafanaTheme2,

@@ -345,7 +345,7 @@ func TestGetAnnotationsTimeRange(t *testing.T) {
 
 	for _, test := range testCases {
 		t.Run(test.name, func(t *testing.T) {
-			from, to := getAnnotationsTimeRange(test.dashboard, test.reqDTO, test.timeSelectionEnabled)
+			from, to := getAnnotationsTimeRange(test.dashboard, test.reqDTO, &models.PublicDashboard{TimeSelectionEnabled: test.timeSelectionEnabled})
 			assert.Equal(t, test.wantFrom, from, "From time should match")
 			assert.Equal(t, test.wantTo, to, "To time should match")
 		})

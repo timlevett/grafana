@@ -740,6 +740,30 @@ func TestIntegrationGetMetricRequest(t *testing.T) {
 		require.Error(t, err)
 	})
 
+	t.Run("will return an error when the time range exceeds the limit", func(t *testing.T) {
+		limitedPublicDashboard := &models.PublicDashboard{
+			Uid:                  "2",
+			DashboardUid:         dashboard.UID,
+			IsEnabled:            true,
+			AccessToken:          "xyz789",
+			TimeSelectionEnabled: true,
+			TimeRangeLimit:       &models.TimeRangeLimit{From: "now-3h", To: "now"},
+		}
+		publicDashboardQueryDTO := models.PublicDashboardQueryDTO{
+			IntervalMs:    int64(1),
+			MaxDataPoints: int64(1),
+			TimeRange: models.TimeRangeDTO{
+				From: "now-30d",
+				To:   "now",
+			},
+		}
+
+		_, err := service.GetMetricRequest(context.Background(), dashboard, limitedPublicDashboard, 1, publicDashboardQueryDTO)
+
+		require.Error(t, err)
+		assert.True(t, models.ErrTimeRangeExceedsLimit.Is(err))
+	})
+
 	t.Run("will not return an error when validation succeeds", func(t *testing.T) {
 		publicDashboardQueryDTO := models.PublicDashboardQueryDTO{
 			IntervalMs:    int64(1),
@@ -1346,6 +1370,60 @@ func TestBuildTimeSettings(t *testing.T) {
 			want: models.TimeSettings{
 				From: selectionFromMs,
 				To:   selectionToMs,
+			},
+		},
+		{
+			name:      "should clamp selected values to the public dashboard time range limit",
+			dashboard: &dashboards.Dashboard{Data: defaultDashboardData},
+			pubdash: &models.PublicDashboard{
+				TimeSelectionEnabled: true,
+				TimeRangeLimit:       &models.TimeRangeLimit{From: "now-2h", To: "now"},
+			},
+			reqDTO: models.PublicDashboardQueryDTO{
+				TimeRange: models.TimeRangeDTO{
+					From: "now-6h",
+					To:   "now-1h",
+				},
+			},
+			want: models.TimeSettings{
+				From: strconv.FormatInt(fakeNow.Add(-2*time.Hour).UnixMilli(), 10),
+				To:   strconv.FormatInt(fakeNow.Add(-time.Hour).UnixMilli(), 10),
+			},
+		},
+		{
+			name:      "should fall back to the full limit when the selected range is entirely outside it",
+			dashboard: &dashboards.Dashboard{Data: defaultDashboardData},
+			pubdash: &models.PublicDashboard{
+				TimeSelectionEnabled: true,
+				TimeRangeLimit:       &models.TimeRangeLimit{From: "now-1h", To: "now"},
+			},
+			reqDTO: models.PublicDashboardQueryDTO{
+				TimeRange: models.TimeRangeDTO{
+					From: "now-6h",
+					To:   "now-3h",
+				},
+			},
+			want: models.TimeSettings{
+				From: strconv.FormatInt(fakeNow.Add(-time.Hour).UnixMilli(), 10),
+				To:   strconv.FormatInt(fakeNow.UnixMilli(), 10),
+			},
+		},
+		{
+			name:      "should not clamp when time selection is disabled",
+			dashboard: &dashboards.Dashboard{Data: defaultDashboardData},
+			pubdash: &models.PublicDashboard{
+				TimeSelectionEnabled: false,
+				TimeRangeLimit:       &models.TimeRangeLimit{From: "now-1h", To: "now"},
+			},
+			reqDTO: models.PublicDashboardQueryDTO{
+				TimeRange: models.TimeRangeDTO{
+					From: "now-6h",
+					To:   "now-3h",
+				},
+			},
+			want: models.TimeSettings{
+				From: defaultFromMs,
+				To:   defaultToMs,
 			},
 		},
 	}

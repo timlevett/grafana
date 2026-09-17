@@ -48,6 +48,7 @@ type (
 	PublicDashboardDTO         = models.PublicDashboardDTO
 	EmailDTO                   = models.EmailDTO
 	TimeSettings               = models.TimeSettings
+	TimeRangeLimit             = models.TimeRangeLimit
 
 	PublicDashboardStoreImpl = database.PublicDashboardStoreImpl
 

@@ -25,6 +25,7 @@ import { ToolbarButton } from '../ToolbarButton/ToolbarButton';
 import { Tooltip } from '../Tooltip/Tooltip';
 
 import { TimePickerContent } from './TimeRangePicker/TimePickerContent';
+import { type TimeRangeBound } from './TimeRangePicker/types';
 import { TimeZoneDescription } from './TimeZonePicker/TimeZoneDescription';
 import { getTimeZoneTitle } from './TimeZonePicker/TimeZoneTitle';
 import { getTimeZoneDisplayInfo } from './TimeZonePicker/timeZoneUtils';
@@ -68,6 +69,10 @@ export interface TimeRangePickerProps {
   onToolbarTimePickerClick?: () => void;
   /** Which day of the week the calendar should start on. Possible values: "saturday", "sunday" or "monday" */
   weekStart?: WeekStart;
+  /** Earliest selectable date. Disables calendar tiles and quick ranges before it. */
+  minDate?: TimeRangeBound;
+  /** Latest selectable date. Disables calendar tiles and quick ranges after it. */
+  maxDate?: TimeRangeBound;
 }
 
 /**
@@ -96,6 +101,8 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
     onToolbarTimePickerClick,
     weekStart,
     initialIsSynced,
+    minDate,
+    maxDate,
   } = props;
 
   const { onChangeWithSync, isSynced, timeSyncButton } = useTimeSync({
@@ -206,6 +213,8 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
                 hideQuickRanges={hideQuickRanges}
                 onError={onError}
                 weekStart={weekStart}
+                minDate={minDate}
+                maxDate={maxDate}
               />
             </section>
           </FocusScope>

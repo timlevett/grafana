@@ -89,6 +89,8 @@ func TestPublicDashboardsAPI(t *testing.T) {
 		assert.Equal(t, "public", publicDashboard["share"])
 		assert.NotEmpty(t, publicDashboard["accessToken"])
 		assert.NotEmpty(t, publicDashboard["uid"])
+		assert.Equal(t, "now-30d", publicDashboard["timeRangeLimit"].(map[string]interface{})["from"])
+		assert.Equal(t, "now", publicDashboard["timeRangeLimit"].(map[string]interface{})["to"])
 
 		accessToken := publicDashboard["accessToken"].(string)
 		publicDashboardUID := publicDashboard["uid"].(string)
@@ -106,6 +108,9 @@ func TestPublicDashboardsAPI(t *testing.T) {
 		require.Equal(t, 200, viewResp.StatusCode)
 		assert.Equal(t, "Test Dashboard", dashboardData["dashboard"].(map[string]interface{})["title"])
 		assert.Equal(t, "Test Panel", dashboardData["dashboard"].(map[string]interface{})["panels"].([]interface{})[0].(map[string]interface{})["title"])
+		viewLimit := dashboardData["meta"].(map[string]interface{})["publicDashboardTimeRangeLimit"].(map[string]interface{})
+		assert.Equal(t, "now-30d", viewLimit["from"])
+		assert.Equal(t, "now", viewLimit["to"])
 
 		updatePayload := map[string]interface{}{
 			"isEnabled":            false,
@@ -123,6 +128,7 @@ func TestPublicDashboardsAPI(t *testing.T) {
 		assert.Equal(t, true, updatedPD["annotationsEnabled"])
 		assert.Equal(t, false, updatedPD["timeSelectionEnabled"])
 		assert.Equal(t, "email", updatedPD["share"])
+		assert.Nil(t, updatedPD["timeRangeLimit"])
 
 		deleteURL := fmt.Sprintf("/api/dashboards/uid/%s/public-dashboards/%s", dashboardUID, publicDashboardUID)
 		var deleteResult map[string]interface{}
@@ -211,9 +217,10 @@ func TestPublicDashboardsAPI(t *testing.T) {
 
 		dashboardUID := dashboardResult["uid"].(string)
 		publicDashboardPayload := map[string]interface{}{
-			"isEnabled":            false,
+			"isEnabled":            true,
 			"annotationsEnabled":   false,
 			"timeSelectionEnabled": true,
+			"timeRangeLimit":       map[string]interface{}{"from": "now-30d", "to": "now"},
 			"share":                "public",
 		}
 

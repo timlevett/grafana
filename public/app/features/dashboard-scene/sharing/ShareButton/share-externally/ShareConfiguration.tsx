@@ -1,4 +1,5 @@
 import { css, cx } from '@emotion/css';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { type GrafanaTheme2 } from '@grafana/data';
@@ -9,6 +10,8 @@ import { FieldSet, Icon, Label, Spinner, Stack, Switch, Text, TimeRangeLabel, To
 import { contextSrv } from 'app/core/services/context_srv';
 import { publicDashboardApi, useUpdatePublicDashboardMutation } from 'app/features/dashboard/api/publicDashboardApi';
 import { type ConfigPublicDashboardForm } from 'app/features/dashboard/components/ShareModal/SharePublicDashboard/ConfigPublicDashboard/ConfigPublicDashboard';
+import { TimeRangeLimitField } from 'app/features/dashboard/components/ShareModal/SharePublicDashboard/ConfigPublicDashboard/TimeRangeLimitField';
+import { type PublicDashboardTimeRangeLimit } from 'app/features/dashboard/components/ShareModal/SharePublicDashboard/SharePublicDashboardUtils';
 import { DashboardInteractions } from 'app/features/dashboard-scene/utils/interactions';
 import { AccessControlAction } from 'app/types/accessControl';
 
@@ -22,17 +25,22 @@ export default function ShareConfiguration() {
   const styles = useStyles2(getStyles);
   const { dashboard } = useShareDrawerContext();
   const [update, { isLoading }] = useUpdatePublicDashboardMutation();
+  const [timeRangeLimit, setTimeRangeLimit] = useState<PublicDashboardTimeRangeLimit | undefined>();
 
   const { data: publicDashboard } = publicDashboardApi.endpoints?.getPublicDashboard.useQueryState(
     dashboard.state.uid!
   );
+
+  useEffect(() => {
+    setTimeRangeLimit(publicDashboard?.timeRangeLimit);
+  }, [publicDashboard?.timeRangeLimit]);
 
   const hasWritePermissions = contextSrv.hasPermission(AccessControlAction.DashboardsPublicWrite);
   const disableForm = isLoading || !hasWritePermissions;
   const timeRangeState = sceneGraph.getTimeRange(dashboard);
   const timeRange = timeRangeState.useState();
 
-  const { handleSubmit, setValue, control } = useForm<FormInput>({
+  const { handleSubmit, setValue, control, watch } = useForm<FormInput>({
     defaultValues: {
       isAnnotationsEnabled: publicDashboard?.annotationsEnabled,
       isTimeSelectionEnabled: publicDashboard?.timeSelectionEnabled,
@@ -41,10 +49,21 @@ export default function ShareConfiguration() {
 
   const onChange = async (name: keyof FormInput, value: boolean) => {
     setValue(name, value);
-    await handleSubmit((data) => onUpdate({ ...data, [name]: value }))();
+    const clearingTimeSelection = name === 'isTimeSelectionEnabled' && !value;
+    if (clearingTimeSelection) {
+      setTimeRangeLimit(undefined);
+    }
+    await handleSubmit((data) =>
+      onUpdate({ ...data, [name]: value }, clearingTimeSelection ? undefined : timeRangeLimit)
+    )();
   };
 
-  const onUpdate = (data: FormInput) => {
+  const onTimeRangeLimitChange = async (limit?: PublicDashboardTimeRangeLimit) => {
+    setTimeRangeLimit(limit);
+    await handleSubmit((data) => onUpdate(data, limit))();
+  };
+
+  const onUpdate = (data: FormInput, limit = timeRangeLimit) => {
     const { isAnnotationsEnabled, isTimeSelectionEnabled } = data;
 
     update({
@@ -53,6 +72,7 @@ export default function ShareConfiguration() {
         ...publicDashboard!,
         annotationsEnabled: isAnnotationsEnabled,
         timeSelectionEnabled: isTimeSelectionEnabled,
+        timeRangeLimit: limit,
       },
     });
   };
@@ -63,7 +83,7 @@ export default function ShareConfiguration() {
         <Trans i18nKey="public-dashboard.configuration.settings-label">Settings</Trans>
       </Text>
       <Stack justifyContent="space-between">
-        <form onSubmit={handleSubmit(onUpdate)}>
+        <form onSubmit={handleSubmit((data) => onUpdate(data))}>
           <FieldSet disabled={disableForm}>
             <Stack direction="column" gap={2}>
               <Stack gap={1}>
@@ -121,6 +141,12 @@ export default function ShareConfiguration() {
                   <Trans i18nKey="public-dashboard.configuration.display-annotations-label">Display annotations</Trans>
                 </Label>
               </Stack>
+              <TimeRangeLimitField
+                enabled={!!watch('isTimeSelectionEnabled')}
+                disabled={disableForm}
+                value={timeRangeLimit}
+                onChange={onTimeRangeLimitChange}
+              />
               <Stack gap={1} alignItems="flex-start">
                 <div className={styles.timeRange}>
                   <Trans i18nKey="public-dashboard.configuration.time-range-label">Time range</Trans>

@@ -222,6 +222,9 @@ export const versionedComponents = {
     applyTimeRange: {
       [MIN_GRAFANA_VERSION]: 'data-testid TimePicker submit button',
     },
+    outOfRangeError: {
+      '13.3.0': 'data-testid TimePicker out of range error',
+    },
     copyTimeRange: {
       '10.4.0': 'data-testid TimePicker copy button',
     },

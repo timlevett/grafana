@@ -94,6 +94,30 @@ describe('TimePicker', () => {
     expect(overlayContent).not.toBeInTheDocument();
   });
 
+  it('hides quick ranges outside minDate and maxDate', async () => {
+    render(
+      <TimeRangePicker
+        onChangeTimeZone={() => {}}
+        onChange={(value) => {}}
+        value={value}
+        onMoveBackward={() => {}}
+        onMoveForward={() => {}}
+        onZoom={() => {}}
+        minDate={new Date('2019-12-01T00:00:00Z')}
+        maxDate={new Date('2019-12-31T00:00:00Z')}
+        quickRanges={[
+          { display: 'Inside range', from: '2019-12-10T00:00:00Z', to: '2019-12-11T00:00:00Z' },
+          { display: 'Outside range', from: '2018-01-01T00:00:00Z', to: '2018-01-02T00:00:00Z' },
+        ]}
+      />
+    );
+
+    await userEvent.click(screen.getByTestId(selectors.openButton));
+
+    expect(screen.getByText('Inside range')).toBeInTheDocument();
+    expect(screen.queryByText('Outside range')).not.toBeInTheDocument();
+  });
+
   it('shows a sync button if two are rendered inside a TimeRangeProvider', async () => {
     const onChange1 = jest.fn();
     const onChange2 = jest.fn();

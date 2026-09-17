@@ -6,20 +6,29 @@ import { Trans, t } from '@grafana/i18n';
 import { FieldSet, Label, Switch, TimeRangeInput, Stack } from '@grafana/ui';
 import { DashboardInteractions } from 'app/features/dashboard-scene/utils/interactions';
 
+import { type PublicDashboardTimeRangeLimit } from '../SharePublicDashboardUtils';
+
 import { type ConfigPublicDashboardForm } from './ConfigPublicDashboard';
+import { TimeRangeLimitField } from './TimeRangeLimitField';
 
 const selectors = e2eSelectors.pages.ShareDashboardModal.PublicDashboard;
 
 export const Configuration = ({
   disabled,
   onChange,
+  onTimeRangeLimitChange,
   register,
   timeRange,
+  timeSelectionEnabled,
+  timeRangeLimit,
 }: {
   disabled: boolean;
   onChange: (name: keyof ConfigPublicDashboardForm, value: boolean) => void;
+  onTimeRangeLimitChange: (value?: PublicDashboardTimeRangeLimit) => void;
   register: UseFormRegister<ConfigPublicDashboardForm>;
   timeRange: TimeRange;
+  timeSelectionEnabled?: boolean;
+  timeRangeLimit?: PublicDashboardTimeRangeLimit;
 }) => {
   return (
     <>
@@ -60,6 +69,12 @@ export const Configuration = ({
               </Trans>
             </Label>
           </Stack>
+          <TimeRangeLimitField
+            enabled={!!timeSelectionEnabled}
+            disabled={disabled}
+            value={timeRangeLimit}
+            onChange={onTimeRangeLimitChange}
+          />
           <Stack direction="row" gap={0.5}>
             <Switch
               {...register('isAnnotationsEnabled')}

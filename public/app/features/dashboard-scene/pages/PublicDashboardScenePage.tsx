@@ -1,12 +1,13 @@
 import { css } from '@emotion/css';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { useParams } from 'react-router-dom-v5-compat';
 
-import { type GrafanaTheme2, PageLayoutType } from '@grafana/data';
+import { dateTime, rangeUtil, type GrafanaTheme2, PageLayoutType } from '@grafana/data';
 import { selectors as e2eSelectors } from '@grafana/e2e-selectors';
+import { t } from '@grafana/i18n';
 import { config } from '@grafana/runtime';
-import { type SceneComponentProps, UrlSyncContextProvider } from '@grafana/scenes';
-import { Alert, Box, Icon, Stack, useStyles2 } from '@grafana/ui';
+import { type SceneComponentProps, sceneGraph, UrlSyncContextProvider } from '@grafana/scenes';
+import { Alert, Box, Icon, Stack, Tooltip, useStyles2 } from '@grafana/ui';
 import { Page } from 'app/core/components/Page/Page';
 import PageLoader from 'app/core/components/PageLoader/PageLoader';
 import { type GrafanaRouteComponentProps } from 'app/core/navigation/types';
@@ -23,6 +24,8 @@ import { DashboardRoutes } from 'app/types/dashboard';
 import { type DashboardScene } from '../scene/DashboardScene';
 
 import { getDashboardScenePageStateManager, type LoadError } from './DashboardScenePageStateManager';
+import { PublicDashboardTimePicker } from './PublicDashboardTimePicker';
+import { clampRangeRawToLimit, clampTimeRangeToLimit, resolveTimeRangeLimit } from './publicDashboardTimeRangeLimit';
 
 const selectors = e2eSelectors.pages.PublicDashboardScene;
 
@@ -82,6 +85,7 @@ function PublicDashboardSceneRenderer({ model }: SceneComponentProps<DashboardSc
   const { timePicker, refreshPicker, hideTimeControls } = controls!.useState();
   const styles = useStyles2(getStyles);
   const conf = useGetPublicDashboardConfig();
+  const timeRangeLimit = model.state.meta.publicDashboardTimeRangeLimit;
 
   useEffect(() => {
     return refreshPicker.activate();
@@ -91,6 +95,39 @@ function PublicDashboardSceneRenderer({ model }: SceneComponentProps<DashboardSc
     setIsActive(true);
     return model.activate();
   }, [model]);
+
+  // Clamp the applied time range so viewers cannot query outside the configured limit.
+  // useLayoutEffect runs before the activation effect below, so the initial query uses the clamped range.
+  useLayoutEffect(() => {
+    if (!timeRangeLimit) {
+      return;
+    }
+
+    const timeRange = sceneGraph.getTimeRange(model);
+
+    const clamp = () => {
+      const current = timeRange.state.value;
+      if (!current) {
+        return;
+      }
+
+      // Re-resolve the limit on each change so relative limits stay anchored to the current time.
+      const timeZone = timeRange.getTimeZone();
+      const limitRange = resolveTimeRangeLimit(timeRangeLimit, timeZone);
+      const next = clampTimeRangeToLimit(current, limitRange);
+
+      if (next.from !== dateTime(current.from).valueOf() || next.to !== dateTime(current.to).valueOf()) {
+        // onTimeRangeChange recomputes the time range value, unlike setState which would leave it stale.
+        // Preserve relative raw values so a clamped range keeps sliding with now.
+        const raw = clampRangeRawToLimit(current, limitRange, timeRangeLimit);
+        timeRange.onTimeRangeChange(rangeUtil.convertRawToRange(raw, timeZone));
+      }
+    };
+
+    clamp();
+    const sub = timeRange.subscribeToState(clamp);
+    return () => sub.unsubscribe();
+  }, [model, timeRangeLimit]);
 
   if (!isActive) {
     return null;
@@ -109,7 +146,29 @@ function PublicDashboardSceneRenderer({ model }: SceneComponentProps<DashboardSc
         </Stack>
         {!hideTimeControls && (
           <Stack>
-            <timePicker.Component model={timePicker} />
+            {timeRangeLimit ? (
+              <PublicDashboardTimePicker model={timePicker} limit={timeRangeLimit} />
+            ) : (
+              <timePicker.Component model={timePicker} />
+            )}
+            {timeRangeLimit && (
+              <Tooltip
+                content={t(
+                  'public-dashboard.view.time-range-limit-tooltip',
+                  'The time range is limited to {{from}} to {{to}}',
+                  { from: timeRangeLimit.from, to: timeRangeLimit.to }
+                )}
+                placement="bottom"
+              >
+                <span data-testid={selectors.timeRangeLimitInfo}>
+                  <Icon
+                    name="info-circle"
+                    size="md"
+                    aria-label={t('public-dashboard.view.time-range-limited-aria', 'Time range limited')}
+                  />
+                </span>
+              </Tooltip>
+            )}
             <refreshPicker.Component model={refreshPicker} />
           </Stack>
         )}

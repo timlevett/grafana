@@ -1,4 +1,5 @@
 import { css } from '@emotion/css';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { type GrafanaTheme2, type TimeRange } from '@grafana/data';
@@ -31,6 +32,7 @@ import {
   generatePublicDashboardUrl,
   isEmailSharingEnabled,
   type PublicDashboard,
+  type PublicDashboardTimeRangeLimit,
 } from '../SharePublicDashboardUtils';
 
 import { Configuration } from './Configuration';
@@ -73,7 +75,7 @@ function ConfigPublicDashboardBase({
   const hasWritePermissions = contextSrv.hasPermission(AccessControlAction.DashboardsPublicWrite);
   const disableInputs = !hasWritePermissions || isLoading || isPauseOrResumeLoading;
 
-  const { handleSubmit, setValue, register } = useForm<ConfigPublicDashboardForm>({
+  const { handleSubmit, setValue, register, watch } = useForm<ConfigPublicDashboardForm>({
     defaultValues: {
       isAnnotationsEnabled: publicDashboard?.annotationsEnabled,
       isTimeSelectionEnabled: publicDashboard?.timeSelectionEnabled,
@@ -81,7 +83,11 @@ function ConfigPublicDashboardBase({
     },
   });
 
-  const onPublicDashboardUpdate = async (values: ConfigPublicDashboardForm) => {
+  const [timeRangeLimit, setTimeRangeLimit] = useState<PublicDashboardTimeRangeLimit | undefined>(
+    publicDashboard?.timeRangeLimit
+  );
+
+  const onPublicDashboardUpdate = async (values: ConfigPublicDashboardForm, limit = timeRangeLimit) => {
     const { isAnnotationsEnabled, isTimeSelectionEnabled, isPaused } = values;
 
     update({
@@ -90,6 +96,7 @@ function ConfigPublicDashboardBase({
         ...publicDashboard!,
         annotationsEnabled: isAnnotationsEnabled,
         timeSelectionEnabled: isTimeSelectionEnabled,
+        timeRangeLimit: limit,
         isEnabled: !isPaused,
       },
     });
@@ -103,6 +110,7 @@ function ConfigPublicDashboardBase({
         ...publicDashboard!,
         annotationsEnabled: isAnnotationsEnabled,
         timeSelectionEnabled: isTimeSelectionEnabled,
+        timeRangeLimit,
         isEnabled: !isPaused,
       },
     });
@@ -110,7 +118,16 @@ function ConfigPublicDashboardBase({
 
   const onChange = async (name: keyof ConfigPublicDashboardForm, value: boolean) => {
     setValue(name, value);
-    await handleSubmit((data) => onPublicDashboardUpdate(data))();
+    const clearingTimeSelection = name === 'isTimeSelectionEnabled' && !value;
+    if (clearingTimeSelection) {
+      setTimeRangeLimit(undefined);
+    }
+    await handleSubmit((data) => onPublicDashboardUpdate(data, clearingTimeSelection ? undefined : timeRangeLimit))();
+  };
+
+  const onTimeRangeLimitChange = async (limit?: PublicDashboardTimeRangeLimit) => {
+    setTimeRangeLimit(limit);
+    await handleSubmit((data) => onPublicDashboardUpdate(data, limit))();
   };
 
   const onTogglePause = async (value: boolean) => {
@@ -190,11 +207,20 @@ function ConfigPublicDashboardBase({
               timeRange={timeRange}
               timeSelectionEnabled={publicDashboard?.timeSelectionEnabled}
               annotationsEnabled={publicDashboard?.annotationsEnabled}
+              timeRangeLimit={timeRangeLimit}
             />
           )}
           data-testid={selectors.SettingsDropdown}
         >
-          <Configuration disabled={disableInputs} onChange={onChange} register={register} timeRange={timeRange} />
+          <Configuration
+            disabled={disableInputs}
+            onChange={onChange}
+            onTimeRangeLimitChange={onTimeRangeLimitChange}
+            register={register}
+            timeRange={timeRange}
+            timeSelectionEnabled={watch('isTimeSelectionEnabled')}
+            timeRangeLimit={timeRangeLimit}
+          />
         </SettingsBar>
       </Field>
 

@@ -45,21 +45,22 @@ type PublicDashboard struct {
 	CreatedAt    time.Time `json:"createdAt" xorm:"created_at"`
 	UpdatedAt    time.Time `json:"updatedAt" xorm:"updated_at"`
 	//config fields
-	TimeSettings         *TimeSettings `json:"-" xorm:"time_settings"`
-	TimeSelectionEnabled bool          `json:"timeSelectionEnabled" xorm:"time_selection_enabled"`
-	IsEnabled            bool          `json:"isEnabled" xorm:"is_enabled"`
-	AnnotationsEnabled   bool          `json:"annotationsEnabled" xorm:"annotations_enabled"`
-	Share                ShareType     `json:"share" xorm:"share"`
-	Recipients           []EmailDTO    `json:"recipients,omitempty" xorm:"-"`
+	TimeRangeLimit       *TimeRangeLimit `json:"timeRangeLimit,omitempty" xorm:"time_settings"`
+	TimeSelectionEnabled bool            `json:"timeSelectionEnabled" xorm:"time_selection_enabled"`
+	IsEnabled            bool            `json:"isEnabled" xorm:"is_enabled"`
+	AnnotationsEnabled   bool            `json:"annotationsEnabled" xorm:"annotations_enabled"`
+	Share                ShareType       `json:"share" xorm:"share"`
+	Recipients           []EmailDTO      `json:"recipients,omitempty" xorm:"-"`
 }
 
 type PublicDashboardDTO struct {
-	Uid                  string    `json:"uid"`
-	AccessToken          string    `json:"accessToken"`
-	TimeSelectionEnabled *bool     `json:"timeSelectionEnabled"`
-	IsEnabled            *bool     `json:"isEnabled"`
-	AnnotationsEnabled   *bool     `json:"annotationsEnabled"`
-	Share                ShareType `json:"share"`
+	Uid                  string          `json:"uid"`
+	AccessToken          string          `json:"accessToken"`
+	TimeSelectionEnabled *bool           `json:"timeSelectionEnabled"`
+	TimeRangeLimit       *TimeRangeLimit `json:"timeRangeLimit"`
+	IsEnabled            *bool           `json:"isEnabled"`
+	AnnotationsEnabled   *bool           `json:"annotationsEnabled"`
+	Share                ShareType       `json:"share"`
 }
 
 type EmailDTO struct {
@@ -130,6 +131,29 @@ func (ts *TimeSettings) FromDB(data []byte) error {
 
 func (ts *TimeSettings) ToDB() ([]byte, error) {
 	return json.Marshal(ts)
+}
+
+// TimeRangeLimit optionally restricts the time range a public dashboard viewer
+// can select or query. From and To accept Grafana time strings, either relative
+// (for example now-30d) or exact (for example an epoch timestamp).
+type TimeRangeLimit struct {
+	From string `json:"from,omitempty"`
+	To   string `json:"to,omitempty"`
+}
+
+func (t *TimeRangeLimit) FromDB(data []byte) error {
+	return json.Unmarshal(data, t)
+}
+
+func (t *TimeRangeLimit) ToDB() ([]byte, error) {
+	return json.Marshal(t)
+}
+
+// NormalizeTimeRangeLimit treats an empty persisted limit as no limit.
+func (pd *PublicDashboard) NormalizeTimeRangeLimit() {
+	if pd.TimeRangeLimit != nil && pd.TimeRangeLimit.From == "" && pd.TimeRangeLimit.To == "" {
+		pd.TimeRangeLimit = nil
+	}
 }
 
 // DTO for transforming user input in the api

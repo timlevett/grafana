@@ -114,6 +114,7 @@ To share a dashboard with specific people, follow these steps:
 
 1. (Optional) Set the following options:
    - **Enable time range** - Allow people accessing the link to change the time range. This configuration screen shows the default time range of the dashboard.
+   - **Limit time range** - Restrict the time range people accessing the link can select. Enter relative values, such as `now-7d` to `now`, or switch to absolute dates. This option is only available when **Enable time range** is on.
    - **Display annotations** - Allow people accessing the link to view the dashboard annotations. If the dashboard uses tag-based annotation queries, annotations from other dashboards in your organization might also be visible. Refer to [Limitations](#limitations).
 1. (Optional) Click **Copy external link** and send the copied URL to any external user.
 1. Click the **X** at the top-right corner to close the share drawer.
@@ -192,6 +193,7 @@ To share your dashboard so that anyone with the link can access it, follow these
 1. Click **Accept**.
 1. (Optional) Set the following options:
    - **Enable time range** - Allow people accessing the link to change the time range. This configuration screen shows the default time range of the dashboard.
+   - **Limit time range** - Restrict the time range people accessing the link can select. Enter relative values, such as `now-7d` to `now`, or switch to absolute dates. This option is only available when **Enable time range** is on.
    - **Display annotations** - Allow people accessing the link to view the dashboard annotations. If the dashboard uses tag-based annotation queries, annotations from other dashboards in your organization might also be visible. Refer to [Limitations](#limitations).
 1. Click the **X** at the top-right corner to close the share drawer.
 

@@ -61,6 +61,79 @@ describe('TimeRangeForm', () => {
     expect(await findByLabelText(label)).toHaveAttribute('autocomplete', 'off');
   });
 
+  it('shows a single out-of-range error that includes the allowed range', async () => {
+    const onApply = jest.fn();
+    render(
+      <TimeRangeContent
+        isFullscreen={true}
+        value={defaultTimeRange}
+        onApply={onApply}
+        timeZone="utc"
+        minDate={new Date('2021-06-16T00:00:00Z')}
+        maxDate={new Date('2021-06-20T00:00:00Z')}
+      />
+    );
+
+    const from = await screen.findByLabelText('From');
+    await user.clear(from);
+    await user.type(from, '2021-06-01 00:00:00');
+    await user.click(screen.getByText('Apply time range'));
+
+    const errors = await screen.findAllByTestId(selectors.components.TimePicker.outOfRangeError);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toHaveTextContent('2021-06-16');
+    expect(errors[0]).toHaveTextContent('2021-06-20');
+    expect(onApply).not.toHaveBeenCalled();
+  });
+
+  it('prefers the bound label over the resolved date in the out-of-range error', async () => {
+    const onApply = jest.fn();
+    render(
+      <TimeRangeContent
+        isFullscreen={true}
+        value={defaultTimeRange}
+        onApply={onApply}
+        timeZone="utc"
+        minDate={{ resolve: () => new Date('2021-06-16T00:00:00Z'), label: 'now-3h' }}
+        maxDate={{ resolve: () => new Date('2021-06-20T00:00:00Z'), label: 'now' }}
+      />
+    );
+
+    const from = await screen.findByLabelText('From');
+    await user.clear(from);
+    await user.type(from, '2021-06-01 00:00:00');
+    await user.click(screen.getByText('Apply time range'));
+
+    const error = await screen.findByTestId(selectors.components.TimePicker.outOfRangeError);
+    expect(error).toHaveTextContent('Time range must be between now-3h and now');
+    expect(error).not.toHaveTextContent('2021-06-16');
+    expect(onApply).not.toHaveBeenCalled();
+  });
+
+  it('resolves function bounds when applying so relative limits stay current', async () => {
+    const onApply = jest.fn();
+    const maxDate = jest.fn().mockReturnValue(new Date('2021-06-25T00:00:00Z'));
+    render(
+      <TimeRangeContent
+        isFullscreen={true}
+        value={defaultTimeRange}
+        onApply={onApply}
+        timeZone="utc"
+        minDate={() => new Date('2021-06-16T00:00:00Z')}
+        maxDate={maxDate}
+      />
+    );
+
+    const to = await screen.findByLabelText('To');
+    await user.clear(to);
+    await user.type(to, '2021-06-22 00:00:00');
+    await user.click(screen.getByText('Apply time range'));
+
+    expect(maxDate).toHaveBeenCalled();
+    expect(onApply).toHaveBeenCalled();
+    expect(screen.queryByTestId(selectors.components.TimePicker.outOfRangeError)).not.toBeInTheDocument();
+  });
+
   it('should display calendar when clicking the calendar icon', async () => {
     const user = userEvent.setup();
     setup();

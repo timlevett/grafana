@@ -127,6 +127,7 @@ export function ensureV2Response(
       canStar: dto.meta.canStar,
       canAdmin: dto.meta.canAdmin,
       annotationsPermissions: dto.meta.annotationsPermissions,
+      publicDashboardTimeRangeLimit: dto.meta.publicDashboardTimeRangeLimit,
     };
     annotationsMeta = {
       [AnnoKeyCreatedBy]: dto.meta.createdBy,

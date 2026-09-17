@@ -26,6 +26,7 @@ import { type WeekStart } from '../WeekStartPicker';
 import { isValid } from '../utils';
 
 import TimePickerCalendar from './TimePickerCalendar';
+import { getTimeRangeBoundLabel, resolveTimeRangeBound, type TimeRangeBound } from './types';
 
 interface Props {
   isFullscreen: boolean;
@@ -37,6 +38,8 @@ interface Props {
   isReversed?: boolean;
   onError?: (error?: string) => void;
   weekStart?: WeekStart;
+  minDate?: TimeRangeBound;
+  maxDate?: TimeRangeBound;
 }
 
 interface FormState {
@@ -57,7 +60,6 @@ const ERROR_MESSAGES = {
     ),
   range: () => t('time-picker.range-content.range-error', '"From" date must be before "To" date'),
 };
-
 export const TimeRangeContent = (props: Props) => {
   const {
     value,
@@ -68,6 +70,8 @@ export const TimeRangeContent = (props: Props) => {
     fiscalYearStartMonth,
     onError,
     weekStart,
+    minDate,
+    maxDate,
   } = props;
   const style = useStyles2(getStyles);
   const [isOpen, setOpen] = useState(false);
@@ -77,6 +81,8 @@ export const TimeRangeContent = (props: Props) => {
     register,
     formState: { errors },
     setValue,
+    setError,
+    clearErrors,
     watch,
   } = useForm<FormState>({
     defaultValues: {
@@ -97,12 +103,20 @@ export const TimeRangeContent = (props: Props) => {
   const onOpen = () => setOpen(true);
 
   const onApply = useCallback(() => {
+    clearErrors('root');
     handleSubmit((data) => {
       const raw: RawTimeRange = { from: data.from, to: data.to };
       const timeRange = rangeUtil.convertRawToRange(raw, timeZone, fiscalYearStartMonth);
+
+      const boundsError = getBoundsError(timeRange.from, timeRange.to, minDate, maxDate, timeZone);
+      if (boundsError) {
+        setError('root', { type: 'outOfRange', message: boundsError });
+        return;
+      }
+
       onApplyFromProps(timeRange);
     })();
-  }, [handleSubmit, timeZone, fiscalYearStartMonth, onApplyFromProps]);
+  }, [handleSubmit, timeZone, fiscalYearStartMonth, onApplyFromProps, minDate, maxDate, setError, clearErrors]);
 
   const onChange = useCallback(
     (from: DateTime | string, to: DateTime | string) => {
@@ -234,6 +248,11 @@ export const TimeRangeContent = (props: Props) => {
         </Field>
         {fyTooltip}
       </div>
+      {errors.root?.message && (
+        <div className={style.errorMessage} role="alert" data-testid={selectors.components.TimePicker.outOfRangeError}>
+          {errors.root.message}
+        </div>
+      )}
       <div className={style.buttonsContainer}>
         <Button
           data-testid={selectors.components.TimePicker.copyTimeRange}
@@ -267,10 +286,56 @@ export const TimeRangeContent = (props: Props) => {
         timeZone={timeZone}
         isReversed={isReversed}
         weekStart={weekStart}
+        minDate={minDate}
+        maxDate={maxDate}
       />
     </div>
   );
 };
+
+// Small tolerance so a range that ends at "now" is not rejected by a bound
+// that was resolved slightly earlier.
+const BOUNDS_TOLERANCE_MS = 60_000;
+
+function getBoundsError(
+  from: DateTime,
+  to: DateTime,
+  minDate?: TimeRangeBound,
+  maxDate?: TimeRangeBound,
+  timeZone?: TimeZone
+): string | undefined {
+  const resolvedMin = resolveTimeRangeBound(minDate);
+  const resolvedMax = resolveTimeRangeBound(maxDate);
+
+  const belowMin = resolvedMin ? from.valueOf() < resolvedMin.getTime() - BOUNDS_TOLERANCE_MS : false;
+  const aboveMax = resolvedMax ? to.valueOf() > resolvedMax.getTime() + BOUNDS_TOLERANCE_MS : false;
+
+  if (!belowMin && !aboveMax) {
+    return undefined;
+  }
+
+  const allowedFrom =
+    getTimeRangeBoundLabel(minDate) ?? (resolvedMin ? dateTimeFormat(resolvedMin, { timeZone }) : undefined);
+  const allowedTo =
+    getTimeRangeBoundLabel(maxDate) ?? (resolvedMax ? dateTimeFormat(resolvedMax, { timeZone }) : undefined);
+
+  if (allowedFrom && allowedTo) {
+    return t('time-picker.range-content.out-of-range-error', 'Time range must be between {{from}} and {{to}}', {
+      from: allowedFrom,
+      to: allowedTo,
+    });
+  }
+  if (allowedFrom) {
+    return t('time-picker.range-content.out-of-range-error-from', 'Time range must start after {{from}}', {
+      from: allowedFrom,
+    });
+  }
+  if (allowedTo) {
+    return t('time-picker.range-content.out-of-range-error-to', 'Time range must end before {{to}}', { to: allowedTo });
+  }
+
+  return undefined;
+}
 
 function isRangeInvalid(from: string, to: string, timezone?: string): boolean {
   const raw: RawTimeRange = { from, to };
@@ -306,6 +371,11 @@ function getStyles(theme: GrafanaTheme2) {
     tooltip: css({
       paddingLeft: theme.spacing(1),
       paddingTop: theme.spacing(3),
+    }),
+    errorMessage: css({
+      color: theme.colors.error.text,
+      fontSize: theme.typography.bodySmall.fontSize,
+      marginTop: theme.spacing(1),
     }),
   };
 }

@@ -63,6 +63,8 @@ export interface DashboardWithAccessInfo<T> extends Resource<T, Status, 'Dashboa
     canAdmin?: boolean;
     annotationsPermissions?: AnnotationsPermissions;
     isPublic?: boolean;
+    // Restricts the time range a public dashboard viewer can select.
+    publicDashboardTimeRangeLimit?: { from: string; to: string };
   }; // TODO...
 }
 

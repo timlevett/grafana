@@ -1,4 +1,5 @@
 import { screen, waitFor, waitForElementToBeRemoved } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom-v5-compat';
 import { of } from 'rxjs';
 import { render } from 'test/test-utils';
@@ -175,6 +176,60 @@ describe('PublicDashboardScenePage', () => {
     expect(screen.queryByTestId(componentsSelector.TimePicker.openButton)).toBeInTheDocument();
     expect(screen.queryByTestId(componentsSelector.RefreshPicker.runButtonV2)).toBeInTheDocument();
     expect(screen.queryByTestId(componentsSelector.RefreshPicker.intervalButtonV2)).toBeInTheDocument();
+  });
+
+  it('shows time range limit info when a limit is configured', async () => {
+    const accessToken = 'limited-time-picker-pubdash-access-token';
+    config.publicDashboardAccessToken = accessToken;
+    setupLoadDashboardMock({
+      dashboard: { ...simpleDashboard, time: { from: 'now-7d', to: 'now' } },
+      meta: { publicDashboardTimeRangeLimit: { from: 'now-1h', to: 'now' } },
+    });
+    setup(accessToken);
+
+    await waitForDashboardGridToRender();
+
+    expect(screen.getByTestId(publicDashboardSceneSelector.timeRangeLimitInfo)).toBeInTheDocument();
+  });
+
+  it('clamps the dashboard default time range to the configured limit', async () => {
+    const accessToken = 'limited-default-range-pubdash-access-token';
+    config.publicDashboardAccessToken = accessToken;
+    setupLoadDashboardMock({
+      dashboard: { ...simpleDashboard, time: { from: 'now-6h', to: 'now' } },
+      meta: { publicDashboardTimeRangeLimit: { from: 'now-3h', to: 'now' } },
+    });
+    setup(accessToken);
+
+    await waitForDashboardGridToRender();
+
+    // The picker shows the clamped absolute range instead of the dashboard's relative default.
+    expect(screen.getByTestId(componentsSelector.TimePicker.openButton)).not.toHaveTextContent('Last 6 hours');
+  });
+
+  it('shows the relative limit expression in the out-of-range error', async () => {
+    const accessToken = 'limited-error-pubdash-access-token';
+    config.publicDashboardAccessToken = accessToken;
+    setupLoadDashboardMock({
+      dashboard: { ...simpleDashboard, time: { from: 'now-1h', to: 'now' } },
+      meta: { publicDashboardTimeRangeLimit: { from: 'now-3h', to: 'now' } },
+    });
+    const user = userEvent.setup();
+    setup(accessToken);
+
+    await waitForDashboardGridToRender();
+
+    await user.click(screen.getByTestId(componentsSelector.TimePicker.openButton));
+    const from = await screen.findByLabelText('From');
+    const to = await screen.findByLabelText('To');
+    await user.clear(from);
+    await user.type(from, '2020-01-01 00:00:00');
+    await user.clear(to);
+    await user.type(to, '2020-01-02 00:00:00');
+    await user.click(screen.getByText('Apply time range'));
+
+    const error = await screen.findByTestId(componentsSelector.TimePicker.outOfRangeError);
+    expect(error).toHaveTextContent('Time range must be between now-3h and now');
   });
 
   it('does not render paused or deleted screen', async () => {

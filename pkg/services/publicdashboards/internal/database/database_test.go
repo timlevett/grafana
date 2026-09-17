@@ -25,8 +25,8 @@ import (
 	"github.com/grafana/grafana/pkg/util/testutil"
 )
 
-// This is what the db sets empty time settings to
-var DefaultTimeSettings = &models.TimeSettings{}
+// This is what the db sets empty time range limits to
+var DefaultTimeRangeLimit *models.TimeRangeLimit
 
 // Default time to pass in with seconds rounded
 var DefaultTime = time.Now().UTC().Round(time.Second)
@@ -291,13 +291,13 @@ func TestIntegrationFindByDashboardUid(t *testing.T) {
 		setup()
 		cmd := models.SavePublicDashboardCommand{
 			PublicDashboard: models.PublicDashboard{
-				IsEnabled:    true,
-				Uid:          "pubdash-uid",
-				DashboardUid: savedDashboard.UID,
-				OrgId:        savedDashboard.OrgID,
-				TimeSettings: DefaultTimeSettings,
-				CreatedAt:    DefaultTime,
-				CreatedBy:    7,
+				IsEnabled:      true,
+				Uid:            "pubdash-uid",
+				DashboardUid:   savedDashboard.UID,
+				OrgId:          savedDashboard.OrgID,
+				TimeRangeLimit: DefaultTimeRangeLimit,
+				CreatedAt:      DefaultTime,
+				CreatedBy:      7,
 			},
 		}
 
@@ -384,14 +384,14 @@ func TestIntegrationFindByAccessToken(t *testing.T) {
 		setup()
 		cmd := models.SavePublicDashboardCommand{
 			PublicDashboard: models.PublicDashboard{
-				IsEnabled:    true,
-				Uid:          "pubdash-uid",
-				DashboardUid: savedDashboard.UID,
-				OrgId:        savedDashboard.OrgID,
-				TimeSettings: DefaultTimeSettings,
-				CreatedAt:    DefaultTime,
-				CreatedBy:    7,
-				AccessToken:  "thisisavalidaccesstoken",
+				IsEnabled:      true,
+				Uid:            "pubdash-uid",
+				DashboardUid:   savedDashboard.UID,
+				OrgId:          savedDashboard.OrgID,
+				TimeRangeLimit: DefaultTimeRangeLimit,
+				CreatedAt:      DefaultTime,
+				CreatedBy:      7,
+				AccessToken:    "thisisavalidaccesstoken",
 			},
 		}
 
@@ -442,7 +442,7 @@ func TestIntegrationCreatePublicDashboard(t *testing.T) {
 				Uid:                  "pubdash-uid",
 				DashboardUid:         savedDashboard.UID,
 				OrgId:                savedDashboard.OrgID,
-				TimeSettings:         DefaultTimeSettings,
+				TimeRangeLimit:       DefaultTimeRangeLimit,
 				CreatedAt:            DefaultTime,
 				CreatedBy:            7,
 				AccessToken:          "NOTAREALUUID",
@@ -470,14 +470,14 @@ func TestIntegrationCreatePublicDashboard(t *testing.T) {
 		setup()
 		cmd := models.SavePublicDashboardCommand{
 			PublicDashboard: models.PublicDashboard{
-				IsEnabled:    true,
-				Uid:          "pubdash-uid",
-				DashboardUid: "",
-				OrgId:        savedDashboard.OrgID,
-				TimeSettings: DefaultTimeSettings,
-				CreatedAt:    DefaultTime,
-				CreatedBy:    7,
-				AccessToken:  "NOTAREALUUID",
+				IsEnabled:      true,
+				Uid:            "pubdash-uid",
+				DashboardUid:   "",
+				OrgId:          savedDashboard.OrgID,
+				TimeRangeLimit: DefaultTimeRangeLimit,
+				CreatedAt:      DefaultTime,
+				CreatedBy:      7,
+				AccessToken:    "NOTAREALUUID",
 			},
 		}
 		affectedRows, err := publicdashboardStore.Create(context.Background(), cmd)
@@ -553,7 +553,7 @@ func TestIntegrationUpdatePublicDashboard(t *testing.T) {
 			AnnotationsEnabled:   true,
 			TimeSelectionEnabled: true,
 			Share:                models.EmailShareType,
-			TimeSettings:         &models.TimeSettings{From: "now-8", To: "now"},
+			TimeRangeLimit:       &models.TimeRangeLimit{From: "now-8", To: "now"},
 			UpdatedAt:            time.Now().UTC().Round(time.Second),
 			UpdatedBy:            8,
 		}
@@ -575,6 +575,8 @@ func TestIntegrationUpdatePublicDashboard(t *testing.T) {
 		assert.Equal(t, updatedPublicDashboard.AnnotationsEnabled, pdRetrieved.AnnotationsEnabled)
 		assert.Equal(t, updatedPublicDashboard.TimeSelectionEnabled, pdRetrieved.TimeSelectionEnabled)
 		assert.Equal(t, updatedPublicDashboard.Share, pdRetrieved.Share)
+		require.NotNil(t, pdRetrieved.TimeRangeLimit)
+		assert.Equal(t, updatedPublicDashboard.TimeRangeLimit, pdRetrieved.TimeRangeLimit)
 
 		// not updated dashboard shouldn't have changed
 		pdNotUpdatedRetrieved, err := publicdashboardStore.FindByDashboardUid(context.Background(), anotherSavedDashboard.OrgID, anotherSavedDashboard.UID)
@@ -615,7 +617,7 @@ func TestIntegrationUpdatePublicDashboard(t *testing.T) {
 				AnnotationsEnabled:   false,
 				TimeSelectionEnabled: false,
 				Share:                models.EmailShareType,
-				TimeSettings:         &models.TimeSettings{From: "now-1h", To: "now"},
+				TimeRangeLimit:       &models.TimeRangeLimit{From: "now-1h", To: "now"},
 				UpdatedAt:            time.Now().UTC(),
 				UpdatedBy:            8,
 			},
@@ -887,15 +889,15 @@ func insertPublicDashboard(t *testing.T, publicdashboardStore *PublicDashboardSt
 
 	cmd := models.SavePublicDashboardCommand{
 		PublicDashboard: models.PublicDashboard{
-			Uid:          uid,
-			DashboardUid: dashboardUid,
-			OrgId:        orgId,
-			IsEnabled:    isEnabled,
-			TimeSettings: &models.TimeSettings{},
-			CreatedBy:    1,
-			CreatedAt:    time.Now(),
-			AccessToken:  accessToken,
-			Share:        shareType,
+			Uid:            uid,
+			DashboardUid:   dashboardUid,
+			OrgId:          orgId,
+			IsEnabled:      isEnabled,
+			TimeRangeLimit: &models.TimeRangeLimit{},
+			CreatedBy:      1,
+			CreatedAt:      time.Now(),
+			AccessToken:    accessToken,
+			Share:          shareType,
 		},
 	}
 

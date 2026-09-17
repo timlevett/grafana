@@ -51,6 +51,8 @@ export interface DashboardMeta {
   hasUnsavedFolderChange?: boolean;
   annotationsPermissions?: AnnotationsPermissions;
   publicDashboardEnabled?: boolean;
+  // Restricts the time range a public dashboard viewer can select. Only set for public dashboards.
+  publicDashboardTimeRangeLimit?: { from: string; to: string };
   isEmbedded?: boolean;
   isNew?: boolean;
   version?: number;

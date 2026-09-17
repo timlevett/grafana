@@ -30,13 +30,17 @@ func (pd *PublicDashboardServiceImpl) FindAnnotations(ctx context.Context, reqDT
 		return []models.AnnotationEvent{}, nil
 	}
 
+	if err := validation.ValidateQueryTimeRangeWithinLimit(time.UnixMilli(reqDTO.From), time.UnixMilli(reqDTO.To), pub, time.UTC); err != nil {
+		return nil, err
+	}
+
 	annoDto, err := UnmarshalDashboardAnnotations(dash.Data)
 	if err != nil {
 		return nil, models.ErrInternalServerError.Errorf("FindAnnotations: failed to unmarshal dashboard annotations: %w", err)
 	}
 
 	// Use dashboard time range if time selection is disabled, otherwise use request time range
-	from, to := getAnnotationsTimeRange(dash, reqDTO, pub.TimeSelectionEnabled)
+	from, to := getAnnotationsTimeRange(dash, reqDTO, pub)
 
 	// We don't have a signed in user for public dashboards. We are using Grafana's Identity to query the annotations.
 	svcCtx, svcIdent := identity.WithServiceIdentity(ctx, dash.OrgID)
@@ -501,6 +505,7 @@ func buildTimeSettings(d *dashboards.Dashboard, reqDTO models.PublicDashboardQue
 	timeTo, _ := timeRange.ParseTo(
 		gtime.WithLocation(timezone),
 	)
+	timeFrom, timeTo = clampToTimeRangeLimit(timeFrom, timeTo, pd, timezone)
 	timeToAsEpoch := timeTo.UnixMilli()
 	timeFromAsEpoch := timeFrom.UnixMilli()
 
@@ -523,6 +528,7 @@ func buildTimeSettingsV2(d *dashboards.Dashboard, reqDTO models.PublicDashboardQ
 	timeTo, _ := timeRange.ParseTo(
 		gtime.WithLocation(timezone),
 	)
+	timeFrom, timeTo = clampToTimeRangeLimit(timeFrom, timeTo, pd, timezone)
 	timeToAsEpoch := timeTo.UnixMilli()
 	timeFromAsEpoch := timeFrom.UnixMilli()
 
@@ -531,6 +537,45 @@ func buildTimeSettingsV2(d *dashboards.Dashboard, reqDTO models.PublicDashboardQ
 		From: strconv.FormatInt(timeFromAsEpoch, 10),
 		To:   strconv.FormatInt(timeToAsEpoch, 10),
 	}
+}
+
+// clampToTimeRangeLimit clamps a resolved time range to the public dashboard's
+// configured limit. The limit is only enforced when the time picker is enabled
+// and a limit is set. Relative limits are resolved against the current time.
+func clampToTimeRangeLimit(from, to time.Time, pd *models.PublicDashboard, timezone *time.Location) (time.Time, time.Time) {
+	if pd == nil || !pd.TimeSelectionEnabled || pd.TimeRangeLimit == nil {
+		return from, to
+	}
+
+	limit := pd.TimeRangeLimit
+	if limit.From == "" || limit.To == "" {
+		return from, to
+	}
+
+	limitRange := NewTimeRange(limit.From, limit.To)
+	limitFrom, err := limitRange.ParseFrom(gtime.WithLocation(timezone))
+	if err != nil {
+		return from, to
+	}
+	limitTo, err := limitRange.ParseTo(gtime.WithLocation(timezone))
+	if err != nil {
+		return from, to
+	}
+
+	if from.Before(limitFrom) {
+		from = limitFrom
+	}
+	if to.After(limitTo) {
+		to = limitTo
+	}
+
+	// If the requested range was entirely outside the limit, fall back to the
+	// full allowed window rather than producing an inverted range.
+	if !from.Before(to) {
+		return limitFrom, limitTo
+	}
+
+	return from, to
 }
 
 // returns from, to and timezone from the request if the timeSelection is enabled or the dashboard default values
@@ -664,10 +709,10 @@ func getPanelRelativeTimeRangeV2(dashboard *simplejson.Json, panelID int64) stri
 	return ""
 }
 
-func getAnnotationsTimeRange(d *dashboards.Dashboard, reqDTO models.AnnotationsQueryDTO, timeSelectionEnabled bool) (int64, int64) {
+func getAnnotationsTimeRange(d *dashboards.Dashboard, reqDTO models.AnnotationsQueryDTO, pd *models.PublicDashboard) (int64, int64) {
 	// Use request time range if time selection is enabled
-	if timeSelectionEnabled {
-		return reqDTO.From, reqDTO.To
+	if pd.TimeSelectionEnabled {
+		return clampEpochsToTimeRangeLimit(reqDTO.From, reqDTO.To, pd, time.UTC)
 	}
 
 	// Parse dashboard time range depending on version
@@ -693,6 +738,16 @@ func getAnnotationsTimeRange(d *dashboards.Dashboard, reqDTO models.AnnotationsQ
 	timeRange := NewTimeRange(fromStr, toStr)
 	timeFrom, _ := timeRange.ParseFrom(gtime.WithLocation(timezone))
 	timeTo, _ := timeRange.ParseTo(gtime.WithLocation(timezone))
+	timeFrom, timeTo = clampToTimeRangeLimit(timeFrom, timeTo, pd, timezone)
 
+	return timeFrom.UnixMilli(), timeTo.UnixMilli()
+}
+
+// clampEpochsToTimeRangeLimit clamps an epoch millisecond range to the public
+// dashboard's configured limit.
+func clampEpochsToTimeRangeLimit(from, to int64, pd *models.PublicDashboard, timezone *time.Location) (int64, int64) {
+	timeFrom := time.UnixMilli(from)
+	timeTo := time.UnixMilli(to)
+	timeFrom, timeTo = clampToTimeRangeLimit(timeFrom, timeTo, pd, timezone)
 	return timeFrom.UnixMilli(), timeTo.UnixMilli()
 }

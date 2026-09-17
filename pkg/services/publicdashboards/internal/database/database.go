@@ -101,6 +101,7 @@ func (d *PublicDashboardStoreImpl) Find(ctx context.Context, uid string) (*model
 		return nil, nil
 	}
 
+	publicDashboard.NormalizeTimeRangeLimit()
 	return publicDashboard, nil
 }
 
@@ -126,6 +127,7 @@ func (d *PublicDashboardStoreImpl) FindByOrgAndUid(ctx context.Context, orgId in
 		return nil, nil
 	}
 
+	publicDashboard.NormalizeTimeRangeLimit()
 	return publicDashboard, nil
 }
 
@@ -151,6 +153,7 @@ func (d *PublicDashboardStoreImpl) FindByAccessToken(ctx context.Context, access
 		return nil, nil
 	}
 
+	publicDashboard.NormalizeTimeRangeLimit()
 	return publicDashboard, nil
 }
 
@@ -179,6 +182,7 @@ func (d *PublicDashboardStoreImpl) FindByDashboardUid(ctx context.Context, orgId
 		return nil, nil
 	}
 
+	publicDashboard.NormalizeTimeRangeLimit()
 	return publicDashboard, nil
 }
 
@@ -255,7 +259,7 @@ func (d *PublicDashboardStoreImpl) Create(ctx context.Context, cmd models.SavePu
 func (d *PublicDashboardStoreImpl) Update(ctx context.Context, cmd models.SavePublicDashboardCommand) (int64, error) {
 	var affectedRows int64
 	err := d.sqlStore.WithDbSession(ctx, func(sess *db.Session) error {
-		timeSettingsJSON, err := json.Marshal(cmd.PublicDashboard.TimeSettings)
+		timeSettingsJSON, err := json.Marshal(cmd.PublicDashboard.TimeRangeLimit)
 		if err != nil {
 			return err
 		}

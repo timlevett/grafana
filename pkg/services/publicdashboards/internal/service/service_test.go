@@ -28,8 +28,7 @@ import (
 	"github.com/grafana/grafana/pkg/util/testutil"
 )
 
-var timeSettings = &models.TimeSettings{From: "now-12h", To: "now"}
-var defaultPubdashTimeSettings = &models.TimeSettings{}
+var timeRangeLimit = &models.TimeRangeLimit{From: "now-12h", To: "now"}
 var dashboardData = simplejson.NewFromAny(map[string]any{"time": map[string]any{"from": "now-8h", "to": "now"}})
 var SignedInUser = &user.SignedInUser{UserID: 1234, Login: "user@login.com"}
 
@@ -838,7 +837,36 @@ func TestIntegrationCreatePublicDashboard(t *testing.T) {
 
 		pubdash, err := service.FindByDashboardUid(context.Background(), dashboard.OrgID, dashboard.UID)
 		require.NoError(t, err)
-		assert.Equal(t, defaultPubdashTimeSettings, pubdash.TimeSettings)
+		assert.Nil(t, pubdash.TimeRangeLimit)
+	})
+
+	t.Run("Creates pubdash with a time range limit", func(t *testing.T) {
+		fakeDashboardService := &dashboards.FakeDashboardService{}
+		service, _, _ := newPublicDashboardServiceImpl(t, nil, nil, nil, fakeDashboardService, nil)
+		dashboard := createTestDashboard(t, "testDashie", 1, "", true, []map[string]any{}, nil)
+		fakeDashboardService.On("GetDashboard", mock.Anything, mock.Anything, mock.Anything).Return(dashboard, nil)
+
+		isEnabled := true
+		timeSelectionEnabled := true
+		limit := &models.TimeRangeLimit{From: "now-30d", To: "now"}
+		dto := &models.SavePublicDashboardDTO{
+			DashboardUid: dashboard.UID,
+			OrgID:        dashboard.OrgID,
+			UserId:       7,
+			PublicDashboard: &models.PublicDashboardDTO{
+				IsEnabled:            &isEnabled,
+				TimeSelectionEnabled: &timeSelectionEnabled,
+				TimeRangeLimit:       limit,
+			},
+		}
+
+		_, err := service.Create(context.Background(), SignedInUser, dto)
+		require.NoError(t, err)
+
+		pubdash, err := service.FindByDashboardUid(context.Background(), dashboard.OrgID, dashboard.UID)
+		require.NoError(t, err)
+		require.NotNil(t, pubdash.TimeRangeLimit)
+		assert.Equal(t, limit, pubdash.TimeRangeLimit)
 	})
 
 	t.Run("Creates pubdash whose dashboard has template variables successfully", func(t *testing.T) {
@@ -877,7 +905,7 @@ func TestIntegrationCreatePublicDashboard(t *testing.T) {
 			AnnotationsEnabled: false,
 			DashboardUid:       "NOTTHESAME",
 			OrgId:              dashboard.OrgID,
-			TimeSettings:       timeSettings,
+			TimeRangeLimit:     timeRangeLimit,
 		}
 
 		publicDashboardStore := &publicdashboards.FakePublicDashboardStore{}
@@ -940,7 +968,7 @@ func TestIntegrationCreatePublicDashboard(t *testing.T) {
 			AnnotationsEnabled: false,
 			DashboardUid:       "NOTTHESAME",
 			OrgId:              dashboard.OrgID,
-			TimeSettings:       timeSettings,
+			TimeRangeLimit:     timeRangeLimit,
 		}
 
 		publicDashboardStore := &publicdashboards.FakePublicDashboardStore{}
@@ -1001,7 +1029,7 @@ func TestIntegrationCreatePublicDashboard(t *testing.T) {
 			AnnotationsEnabled: false,
 			DashboardUid:       "NOTTHESAME",
 			OrgId:              dashboard.OrgID,
-			TimeSettings:       timeSettings,
+			TimeRangeLimit:     timeRangeLimit,
 		}
 
 		publicDashboardStore := &publicdashboards.FakePublicDashboardStore{}
@@ -1159,7 +1187,85 @@ func TestIntegrationUpdatePublicDashboard(t *testing.T) {
 		updatedPubdash, err := service.Update(context.Background(), SignedInUser, dto)
 		require.NoError(t, err)
 
-		assert.Equal(t, &models.TimeSettings{}, updatedPubdash.TimeSettings)
+		assert.Nil(t, updatedPubdash.TimeRangeLimit)
+	})
+
+	t.Run("Updating preserves the time range limit when omitted and replaces it when provided", func(t *testing.T) {
+		isEnabled := true
+		timeSelectionEnabled := true
+		initialLimit := &models.TimeRangeLimit{From: "now-30d", To: "now"}
+
+		dto := &models.SavePublicDashboardDTO{
+			DashboardUid: dashboard.UID,
+			UserId:       7,
+			PublicDashboard: &models.PublicDashboardDTO{
+				IsEnabled:            &isEnabled,
+				TimeSelectionEnabled: &timeSelectionEnabled,
+				TimeRangeLimit:       initialLimit,
+			},
+		}
+
+		savedPubdash, err := service.Create(context.Background(), SignedInUser, dto)
+		require.NoError(t, err)
+
+		// Omitted limit should preserve the existing value.
+		dto = &models.SavePublicDashboardDTO{
+			Uid:          savedPubdash.Uid,
+			DashboardUid: dashboard.UID,
+			OrgID:        9,
+			UserId:       8,
+			PublicDashboard: &models.PublicDashboardDTO{
+				IsEnabled:            &isEnabled,
+				TimeSelectionEnabled: &timeSelectionEnabled,
+			},
+		}
+
+		updatedPubdash, err := service.Update(context.Background(), SignedInUser, dto)
+		require.NoError(t, err)
+		require.NotNil(t, updatedPubdash.TimeRangeLimit)
+		assert.Equal(t, initialLimit, updatedPubdash.TimeRangeLimit)
+
+		// Providing a new limit should replace the existing value.
+		nextLimit := &models.TimeRangeLimit{From: "now-7d", To: "now"}
+		dto.PublicDashboard.TimeRangeLimit = nextLimit
+		updatedPubdash, err = service.Update(context.Background(), SignedInUser, dto)
+		require.NoError(t, err)
+		require.NotNil(t, updatedPubdash.TimeRangeLimit)
+		assert.Equal(t, nextLimit, updatedPubdash.TimeRangeLimit)
+	})
+
+	t.Run("Updating clears the time range limit when time selection is disabled", func(t *testing.T) {
+		isEnabled := true
+		timeSelectionEnabled := true
+		dto := &models.SavePublicDashboardDTO{
+			DashboardUid: dashboard.UID,
+			UserId:       7,
+			PublicDashboard: &models.PublicDashboardDTO{
+				IsEnabled:            &isEnabled,
+				TimeSelectionEnabled: &timeSelectionEnabled,
+				TimeRangeLimit:       &models.TimeRangeLimit{From: "now-30d", To: "now"},
+			},
+		}
+
+		savedPubdash, err := service.Create(context.Background(), SignedInUser, dto)
+		require.NoError(t, err)
+		require.NotNil(t, savedPubdash.TimeRangeLimit)
+
+		timeSelectionDisabled := false
+		dto = &models.SavePublicDashboardDTO{
+			Uid:          savedPubdash.Uid,
+			DashboardUid: dashboard.UID,
+			OrgID:        9,
+			UserId:       8,
+			PublicDashboard: &models.PublicDashboardDTO{
+				IsEnabled:            &isEnabled,
+				TimeSelectionEnabled: &timeSelectionDisabled,
+			},
+		}
+
+		updatedPubdash, err := service.Update(context.Background(), SignedInUser, dto)
+		require.NoError(t, err)
+		assert.Nil(t, updatedPubdash.TimeRangeLimit)
 	})
 
 	t.Run("Should fail when public dashboard uid does not match dashboard uid", func(t *testing.T) {
@@ -1506,7 +1612,7 @@ func TestPublicDashboardServiceImpl_NewPublicDashboardUid(t *testing.T) {
 		AnnotationsEnabled: false,
 		DashboardUid:       "NOTTHESAME",
 		OrgId:              9999999,
-		TimeSettings:       timeSettings,
+		TimeRangeLimit:     timeRangeLimit,
 	}
 
 	type args struct {
@@ -1570,7 +1676,7 @@ func TestPublicDashboardServiceImpl_NewPublicDashboardAccessToken(t *testing.T) 
 		AnnotationsEnabled: false,
 		DashboardUid:       "NOTTHESAME",
 		OrgId:              9999999,
-		TimeSettings:       timeSettings,
+		TimeRangeLimit:     timeRangeLimit,
 	}
 
 	type args struct {
